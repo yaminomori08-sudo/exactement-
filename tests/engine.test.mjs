@@ -11,7 +11,7 @@ function loadLab() {
   const context = { console };
   context.window = context;
   vm.createContext(context);
-  for (const file of ["engine.js", "bank.js", "bank-extra.js"]) {
+  for (const file of ["engine.js", "bank.js", "bank-extra.js", "subjects-extra.js", "subjects-bank.js", "grading.js"]) {
     vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), context, { filename: file });
   }
   return context;
@@ -20,14 +20,20 @@ function loadLab() {
 const lab = loadLab();
 const { BANK, THEMES, rng, buildShell, ctx, evalCmd } = lab.Bank;
 
-test("la banque couvre les cinq thèmes avec 200 gabarits", () => {
-  assert.equal(BANK.qcm.length, 67);
-  assert.equal(BANK.task.length, 67);
-  assert.equal(BANK.cmd.length, 66);
-  assert.equal(BANK.qcm.length + BANK.task.length + BANK.cmd.length, 200);
+test("la banque couvre les sept thèmes avec 300 gabarits", () => {
+  assert.equal(BANK.qcm.length, 107);
+  assert.equal(BANK.task.length, 97);
+  assert.equal(BANK.cmd.length, 96);
+  assert.equal(BANK.qcm.length + BANK.task.length + BANK.cmd.length, 300);
+  for (const theme of ["python", "algo"]) {
+    const total = BANK.qcm.filter(item => item.th === theme).length +
+      BANK.task.filter(item => item.th === theme).length +
+      BANK.cmd.filter(item => item.th === theme).length;
+    assert.equal(total, 50, `${theme} doit avoir 50 exercices`);
+  }
   assert.equal(
     JSON.stringify(Object.keys(THEMES).sort()),
-    JSON.stringify(["admin", "bureautique", "droit", "script", "special"])
+    JSON.stringify(["admin", "algo", "bureautique", "droit", "python", "script", "special"])
   );
 });
 
@@ -48,7 +54,7 @@ test("toutes les commandes de référence et alternatives sont validées", () =>
   for (let seed = 1; seed <= 5; seed += 1) {
     const random = rng(seed * 7919);
     BANK.cmd.forEach((entry, index) => {
-      const item = entry.gen(random);
+      const item = Object.assign({ th: entry.th }, entry.gen(random));
       for (const command of [item.ref, ...(item.alts || [])]) {
         const result = evalCmd(item, command);
         assert.ok(result.ok, `Commande ${index}: ${command}\n${result.out}`);
@@ -57,11 +63,26 @@ test("toutes les commandes de référence et alternatives sont validées", () =>
   }
 });
 
+test("la correction signale les différences de majuscules", () => {
+  const entry = BANK.cmd.find(item => item.th === "python");
+  const item = Object.assign({ th: entry.th }, entry.gen(rng(1)));
+  const result = evalCmd(item, item.ref.toUpperCase());
+  assert.ok(result.ok);
+  assert.ok(result.warning);
+  const different = evalCmd(item, item.ref.replace("Bonjour", "Au revoir"));
+  assert.equal(different.ok, false);
+});
+
 test("toutes les solutions de tâches satisfont leurs contrôles", () => {
   for (let seed = 1; seed <= 5; seed += 1) {
     const random = rng(seed * 7919);
     BANK.task.forEach((entry, index) => {
       const item = entry.gen(random);
+      if (entry.th === "python" || entry.th === "algo") {
+        const failed = item.checkCode(item.sol.join("\n")).filter(([, ok]) => !ok);
+        assert.equal(failed.length, 0, `Tâche ${index} (${item.title}): ${failed.map(([label]) => label).join(", ")}`);
+        return;
+      }
       const shell = buildShell(item.setup);
       shell.editor = () => {};
       if (item.solFiles) {
@@ -74,6 +95,16 @@ test("toutes les solutions de tâches satisfont leurs contrôles", () => {
       assert.equal(failed.length, 0, `Tâche ${index} (${item.title}): ${failed.map(([label]) => label).join(", ")}`);
     });
   }
+});
+
+test("le calcul de note donne un pourcentage et une note sur 20", () => {
+  const { computeGrade } = lab.Grading;
+  const grade = computeGrade(9, 12);
+  assert.equal(grade.percent, "75.0");
+  assert.equal(grade.note20, "15.0");
+  assert.equal(computeGrade(12, 12).percent, "100.0");
+  assert.equal(computeGrade(12, 12).note20, "20.0");
+  assert.equal(computeGrade(0, 12).percent, "0.0");
 });
 
 test("le shell simule les fichiers et les commandes Linux", () => {
