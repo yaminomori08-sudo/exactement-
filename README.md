@@ -9,6 +9,8 @@ Application web d’entraînement pour un examen Linux, basée sur la version **
 - Python et Algorithmique ont chacun 50 exercices dans leur banque.
 - Des éditeurs dédiés pour Python et le pseudocode algorithmique.
 - Une barre de signes spéciaux cliquables (`<`, `>`, `|`, `/`, `\`, etc.) pour faciliter la saisie au clavier.
+- Un recueil de commandes Linux de base avec leur rôle avant la session.
+- Une note finale en pourcentage et une note sur 20 affichée en bas du résultat.
 - Une session contient 6 QCM, 3 tâches et 3 commandes.
 - Un terminal Linux simulé avec fichiers, permissions, utilisateurs, processus, redirections, pipes et éditeur `nano`.
 - Correction automatique, indices, solutions, score sur 20 et historique local.

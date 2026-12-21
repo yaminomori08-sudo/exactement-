@@ -1,6 +1,7 @@
 'use strict';
 (function () {
 const { BANK, THEMES, rng, buildShell, ctx, evalCmd, canonicalCode } = window.Bank;
+const { computeGrade } = window.Grading;
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const SPECIAL_KEYS = ['<', '>', '|', '/', '\\', '&', '$', '#', '*', '(', ')', '[', ']', '{', '}', ';', "'", '"', '`'];
@@ -114,7 +115,9 @@ function render() {
   else { app.innerHTML = sessionHTML(); bindSession(); }
 }
 function homeHTML() {
-  const h = store.hist || []; const avg = h.length ? (h.reduce((s, x) => s + x.s, 0) / h.length / 12 * 20).toFixed(1) : null; const best = h.length ? Math.max(...h.map(x => x.s)) : null;
+  const h = store.hist || [];
+  const avg = h.length ? (h.reduce((sum, x) => sum + Number(computeGrade(x.s, 12).percent), 0) / h.length).toFixed(1) : null;
+  const best = h.length ? Math.max(...h.map(x => Number(computeGrade(x.s, 12).percent))).toFixed(1) : null;
   const counts = Object.fromEntries(Object.entries(SUBJECTS).map(([key, subject]) => [key,
     BANK.qcm.filter(e => subject.themes.includes(e.th)).length +
     BANK.task.filter(e => subject.themes.includes(e.th)).length +
@@ -124,6 +127,20 @@ function homeHTML() {
   <h1>Prépare tes examens Linux, Python et algorithmique</h1>
   <p class="lead">Choisis un sujet : Linux, Python ou Algorithmique. Chaque sujet a ses propres exercices et son éditeur, avec le même format de session.</p></header>
   <main class="wrap">
+  <section class="card"><h2 class="h">Commandes de base Linux</h2><p class="muted small">À revoir avant de commencer.</p><ul class="how">${[
+    ['pwd', 'Affiche le dossier courant'],
+    ['ls', 'Liste les fichiers'],
+    ['cd', 'Change de dossier'],
+    ['mkdir', 'Crée un dossier'],
+    ['touch', 'Crée un fichier vide'],
+    ['cat', 'Affiche le contenu d’un fichier'],
+    ['grep', 'Recherche un texte'],
+    ['cp', 'Copie un fichier'],
+    ['mv', 'Déplace ou renomme un fichier'],
+    ['rm', 'Supprime un fichier ou un dossier'],
+    ['chmod', 'Change les permissions'],
+    ['sudo', 'Exécute une commande en administrateur']
+  ].map(([command, role]) => `<li><code>${command}</code> — ${role}</li>`).join('')}</ul></section>
   <section class="card"><h2 class="h">Une session</h2>
    <div class="trio"><div class="tri qcm"><b>6</b><span>QCM</span></div><div class="tri task"><b>3</b><span>Tâches dans le terminal</span></div><div class="tri cmd"><b>3</b><span>Commandes à donner</span></div></div>
    <h3 class="h3">Choisis ton sujet</h3>
@@ -139,7 +156,7 @@ function homeHTML() {
    <li><b>Tâche</b> : réalisez la consigne dans le terminal Linux ou l’éditeur de code Python/algorithmique, puis cliquez sur « Vérifier ».</li>
    <li><b>Commande</b> : donne la commande ou le code demandé ; il est vérifié automatiquement.</li>
    <li>Une solution affichée = 0 point pour l'exercice. Note finale sur 12, convertie sur 20.</li></ul></section>
-  ${h.length ? `<section class="card"><h2 class="h">Tes résultats</h2><div class="stats"><div><b>${h.length}</b><span>sessions</span></div><div><b>${avg}/20</b><span>moyenne</span></div><div><b>${best}/12</b><span>meilleur score</span></div></div></section>` : ''}
+  ${h.length ? `<section class="card"><h2 class="h">Tes résultats</h2><div class="stats"><div><b>${h.length}</b><span>sessions</span></div><div><b>${avg} %</b><span>moyenne</span></div><div><b>${best} %</b><span>meilleur score</span></div></div></section>` : ''}
   </main>`;
 }
 function bindHome() {
@@ -391,18 +408,21 @@ function bindCodeCmd(it) {
 
 /* ---------- résultats ---------- */
 function resultHTML() {
-  const total = S.items.filter(x => x.st.ok).length; const note = (total / 12 * 20).toFixed(1);
+  const total = S.items.filter(x => x.st.ok).length;
+  const grade = computeGrade(total, 12);
+  const percent = grade.percent;
+  const note20 = grade.note20;
   const by = t => { const l = S.items.filter(x => x.type === t); return [l.filter(x => x.st.ok).length, l.length]; };
-  const msg = total >= 10 ? 'Excellent, tu es prêt(e) !' : total >= 7 ? 'Bien. Encore un peu de pratique sur les points ratés.' : 'Courage : refais une session, la pratique au terminal fait toute la différence.';
+  const msg = Number(percent) >= 83 ? 'Excellent, tu es prêt(e) !' : Number(percent) >= 58 ? 'Bien. Encore un peu de pratique sur les points ratés.' : 'Courage : refais une session, la pratique au terminal fait toute la différence.';
   const themeRows = TKEYS.filter(k => S.items.some(x => x.th === k)).map(k => { const l = S.items.filter(x => x.th === k); const g = l.filter(x => x.st.ok).length; return `<div class="trow"><span>${THEMES[k]}</span><div class="tbar"><i style="width:${g / l.length * 100}%"></i></div><b>${g}/${l.length}</b></div>`; }).join('');
   return `<header class="hero small"><div class="brand"><span class="logo">$_</span> Linux Lab</div><h1>Résultat de la session</h1></header><main class="wrap">
-  <section class="card center"><div class="big-score">${total}<small>/12</small></div><div class="note">${note} / 20</div><p class="lead2">${msg}</p>
+  <section class="card center"><div class="big-score">${percent}<small> %</small></div><div class="note">${total}/12 exercices réussis</div><p class="lead2">${msg}</p>
    <div class="trio"><div class="tri qcm"><b>${by('qcm').join('/')}</b><span>QCM</span></div><div class="tri task"><b>${by('task').join('/')}</b><span>Tâches</span></div><div class="tri cmd"><b>${by('cmd').join('/')}</b><span>Commandes</span></div></div>
    <div class="actions c"><button class="btn primary big" id="again">Nouvelle session</button><button class="btn" id="home">Accueil</button></div></section>
   <section class="card"><h2 class="h">Par thème</h2>${themeRows}</section>
   <section class="card"><h2 class="h">Revue des exercices</h2>${S.items.map((it, i) => `<div class="rev ${it.st.ok ? 'y' : 'n'}"><span class="rk">${it.st.ok ? '✓' : '✗'}</span><div><div class="rt"><span class="tag ${it.type}">${TYPES[it.type].label}</span> <span class="muted small">${THEMES[it.th]}</span></div>
    <div class="rq">${it.type === 'qcm' ? it.q : it.type === 'task' ? it.title : it.text}</div>
-   ${!it.st.ok ? (it.type === 'qcm' ? `<div class="small">Bonne réponse : <b>${it.choices[it.ans]}</b>. ${it.why}</div>` : it.type === 'cmd' ? `<div class="small">Réponse : <code>${esc(it.ref)}</code></div>` : `<div class="small">Solution : <code>${esc(it.sol.join(' ; '))}</code>${it.solFiles ? ' (+ le contenu du script)' : ''}</div>`) : ''}</div></div>`).join('')}</section></main>`;
+   ${!it.st.ok ? (it.type === 'qcm' ? `<div class="small">Bonne réponse : <b>${it.choices[it.ans]}</b>. ${it.why}</div>` : it.type === 'cmd' ? `<div class="small">Réponse : <code>${esc(it.ref)}</code></div>` : `<div class="small">Solution : <code>${esc(it.sol.join(' ; '))}</code>${it.solFiles ? ' (+ le contenu du script)' : ''}</div>`) : ''}</div></div>`).join('')}</section><section class="card center"><h2 class="h">Note finale</h2><div class="big-score">${percent}<small> %</small></div><p class="note">Note sur 20 : ${note20}/20</p></section></main>`;
 }
 function bindResult() {
   $('#again').onclick = () => { S = newSession(S.themes); render(); };

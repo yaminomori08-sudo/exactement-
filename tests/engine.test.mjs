@@ -11,7 +11,7 @@ function loadLab() {
   const context = { console };
   context.window = context;
   vm.createContext(context);
-  for (const file of ["engine.js", "bank.js", "bank-extra.js", "subjects-extra.js", "subjects-bank.js"]) {
+  for (const file of ["engine.js", "bank.js", "bank-extra.js", "subjects-extra.js", "subjects-bank.js", "grading.js"]) {
     vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), context, { filename: file });
   }
   return context;
@@ -95,6 +95,16 @@ test("toutes les solutions de tâches satisfont leurs contrôles", () => {
       assert.equal(failed.length, 0, `Tâche ${index} (${item.title}): ${failed.map(([label]) => label).join(", ")}`);
     });
   }
+});
+
+test("le calcul de note donne un pourcentage et une note sur 20", () => {
+  const { computeGrade } = lab.Grading;
+  const grade = computeGrade(9, 12);
+  assert.equal(grade.percent, "75.0");
+  assert.equal(grade.note20, "15.0");
+  assert.equal(computeGrade(12, 12).percent, "100.0");
+  assert.equal(computeGrade(12, 12).note20, "20.0");
+  assert.equal(computeGrade(0, 12).percent, "0.0");
 });
 
 test("le shell simule les fichiers et les commandes Linux", () => {
