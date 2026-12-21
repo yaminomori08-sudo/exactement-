@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Entraînement Linux avec QCM, tâches, commandes et terminal de correction.">
+    <title>Linux Exam — Entraînement</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="hero">
+      <div class="hero-content">
+        <p class="eyebrow">Préparation d’examen</p>
+        <h1>Linux Exam</h1>
+        <p class="lead">Des séries aléatoires pour travailler les commandes, les droits, les scripts et l’administration.</p>
+        <div class="hero-meta">
+          <span><strong id="bank-count">60</strong> types d’exercices</span>
+          <span>Terminal de correction simulé</span>
+          <span>Aucune installation</span>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="toolbar" aria-label="Actions de la série">
+        <div>
+          <h2>Votre série</h2>
+          <p>6 QCM · 3 tâches · 3 commandes</p>
+        </div>
+        <button id="new-session" class="primary-button" type="button">Nouvelle série</button>
+      </section>
+
+      <section class="stats" aria-label="Progression">
+        <article><span>QCM corrects</span><strong id="stat-qcm">0/6</strong></article>
+        <article><span>Tâches validées</span><strong id="stat-tasks">0/3</strong></article>
+        <article><span>Commandes validées</span><strong id="stat-commands">0/3</strong></article>
+        <article class="stat-total"><span>Total</span><strong id="stat-total">0/12</strong></article>
+      </section>
+
+      <section class="exercise-section" aria-labelledby="qcm-title">
+        <div class="section-heading">
+          <h2 id="qcm-title">QCM</h2>
+          <p>Sélectionnez une réponse pour obtenir immédiatement la correction.</p>
+        </div>
+        <div id="qcm-list" class="card-grid"></div>
+      </section>
+
+      <section class="exercise-section" aria-labelledby="tasks-title">
+        <div class="section-heading">
+          <h2 id="tasks-title">Tâches</h2>
+          <p>Ouvrez une tâche dans le terminal, puis saisissez la commande attendue.</p>
+        </div>
+        <div id="task-list" class="card-grid"></div>
+      </section>
+
+      <section class="exercise-section" aria-labelledby="commands-title">
+        <div class="section-heading">
+          <h2 id="commands-title">Commandes à donner</h2>
+          <p>Ces exercices ciblent notamment <code>cut</code>, <code>sort</code>, <code>grep</code>, <code>chmod</code>, <code>/dev/null</code> et <code>&amp;</code>.</p>
+        </div>
+        <div id="command-list" class="card-grid"></div>
+      </section>
+
+      <section id="terminal" class="terminal" aria-labelledby="terminal-title">
+        <div class="terminal-header">
+          <div>
+            <p class="eyebrow">Correction interactive</p>
+            <h2 id="terminal-title">Terminal de vérification</h2>
+          </div>
+          <span id="terminal-kind" class="terminal-kind">Tâche</span>
+        </div>
+        <p class="terminal-note">Simulation pédagogique : les commandes sont vérifiées par le site, sans être exécutées sur votre machine.</p>
+        <div class="terminal-current">
+          <h3 id="terminal-current-title">Choisissez un exercice</h3>
+          <p id="terminal-current-prompt"></p>
+        </div>
+        <form id="terminal-form">
+          <label for="terminal-input">Commande</label>
+          <div class="terminal-input-row">
+            <span class="prompt-symbol" aria-hidden="true">$</span>
+            <input id="terminal-input" name="command" type="text" autocomplete="off" spellcheck="false" placeholder="ex. grep -n erreur log.txt">
+            <button class="primary-button" type="submit">Vérifier</button>
+            <button id="solution-button" class="secondary-button" type="button">Solution</button>
+          </div>
+        </form>
+        <div id="terminal-output" class="terminal-output" aria-live="polite"></div>
+      </section>
+    </main>
+
+    <footer>
+      <p>Chaque nouvelle série pioche aléatoirement dans les 60 types d’exercices et couvre les cinq catégories.</p>
+    </footer>
+
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
