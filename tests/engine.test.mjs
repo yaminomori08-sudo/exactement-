@@ -11,7 +11,7 @@ function loadLab() {
   const context = { console };
   context.window = context;
   vm.createContext(context);
-  for (const file of ["engine.js", "bank.js", "bank-extra.js", "subjects-extra.js"]) {
+  for (const file of ["engine.js", "bank.js", "bank-extra.js", "subjects-extra.js", "subjects-bank.js"]) {
     vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), context, { filename: file });
   }
   return context;
@@ -20,11 +20,17 @@ function loadLab() {
 const lab = loadLab();
 const { BANK, THEMES, rng, buildShell, ctx, evalCmd } = lab.Bank;
 
-test("la banque couvre les sept thèmes avec 224 gabarits", () => {
-  assert.equal(BANK.qcm.length, 75);
-  assert.equal(BANK.task.length, 75);
-  assert.equal(BANK.cmd.length, 74);
-  assert.equal(BANK.qcm.length + BANK.task.length + BANK.cmd.length, 224);
+test("la banque couvre les sept thèmes avec 300 gabarits", () => {
+  assert.equal(BANK.qcm.length, 107);
+  assert.equal(BANK.task.length, 97);
+  assert.equal(BANK.cmd.length, 96);
+  assert.equal(BANK.qcm.length + BANK.task.length + BANK.cmd.length, 300);
+  for (const theme of ["python", "algo"]) {
+    const total = BANK.qcm.filter(item => item.th === theme).length +
+      BANK.task.filter(item => item.th === theme).length +
+      BANK.cmd.filter(item => item.th === theme).length;
+    assert.equal(total, 50, `${theme} doit avoir 50 exercices`);
+  }
   assert.equal(
     JSON.stringify(Object.keys(THEMES).sort()),
     JSON.stringify(["admin", "algo", "bureautique", "droit", "python", "script", "special"])
