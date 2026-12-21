@@ -1,0 +1,243 @@
+'use strict';
+(function () {
+const { BANK, THEMES, rng, buildShell, ctx, evalCmd } = window.Bank;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const TYPES = { qcm: { label: 'QCM', n: 6 }, task: { label: 'Tâche', n: 3 }, cmd: { label: 'Commande', n: 3 } };
+const TKEYS = Object.keys(THEMES);
+let store = { seen: {}, hist: [] };
+try { const s = localStorage.getItem('linuxlab1'); if (s) store = Object.assign(store, JSON.parse(s)); } catch (e) { }
+const save = () => { try { localStorage.setItem('linuxlab1', JSON.stringify(store)); } catch (e) { } };
+
+let S = null, selThemes = [...TKEYS], quitArm = false;
+
+/* ---------- session ---------- */
+function newSession(themes) {
+  const R = rng((Date.now() ^ (Math.random() * 4294967296)) >>> 0); const items = [];
+  [['qcm', 6], ['task', 3], ['cmd', 3]].forEach(([type, n]) => {
+    const pool = BANK[type].map((e, i) => ({ e, i })).filter(x => themes.includes(x.e.th));
+    let seen = store.seen[type] || []; let fresh = pool.filter(x => !seen.includes(x.i));
+    if (fresh.length < n) { store.seen[type] = seen = []; fresh = pool; }
+    const order = R.shuffle(themes); const chosen = []; let k = 0;
+    while (chosen.length < n) {
+      const th = order[k++ % order.length]; const c = R.shuffle(fresh.filter(x => x.e.th === th && !chosen.includes(x)));
+      if (c.length) chosen.push(c[0]); else if (k > 60) { chosen.push(R.shuffle(fresh.filter(x => !chosen.includes(x)))[0]); }
+    }
+    chosen.forEach(x => {
+      (store.seen[type] = store.seen[type] || []).push(x.i);
+      const g = x.e.gen(R); const it = Object.assign({ type, th: x.e.th, id: type + x.i }, g, { st: { done: false, ok: false, revealed: false, tries: 0 } });
+      if (type === 'task') initTerm(it);
+      items.push(it);
+    });
+  });
+  save(); return { items, idx: 0, themes, finished: false };
+}
+function initTerm(it) {
+  it.sh = buildShell(it.setup); it.tlog = [{ k: 'out', t: 'Terminal Linux simulé. Vous êtes « etudiant » (sudo disponible). Tapez vos commandes ; « nano fichier » ouvre un éditeur.\n' }]; it.thist = []; it.hp = 0; it.res = null; it.editing = null; it.hintOn = false; it.confirmSol = false;
+  it.sh.editor = (path, content, name) => { it.editing = { path, content, name }; };
+}
+const ps1 = it => { const sh = it.sh; let d = sh.cwd; if (d === '/home/etudiant') d = '~'; else if (d.startsWith('/home/etudiant/')) d = '~' + d.slice(14); return `${sh.user}@linux:${d}${sh.user === 'root' ? '#' : '$'}`; };
+
+/* ---------- vues ---------- */
+function render() {
+  const app = $('#app'); window.scrollTo(0, 0);
+  if (!S) { app.innerHTML = homeHTML(); bindHome(); }
+  else if (S.finished) { app.innerHTML = resultHTML(); bindResult(); }
+  else { app.innerHTML = sessionHTML(); bindSession(); }
+}
+function homeHTML() {
+  const h = store.hist || []; const avg = h.length ? (h.reduce((s, x) => s + x.s, 0) / h.length / 12 * 20).toFixed(1) : null; const best = h.length ? Math.max(...h.map(x => x.s)) : null;
+  const counts = TKEYS.map(k => BANK.qcm.filter(e => e.th === k).length + BANK.task.filter(e => e.th === k).length + BANK.cmd.filter(e => e.th === k).length);
+  return `<header class="hero"><div class="brand"><span class="logo">$_</span> Linux Lab</div>
+  <h1>Prépare ton examen de Linux</h1>
+  <p class="lead">Des sessions de 12 exercices tirés au hasard : des QCM, des tâches à réaliser dans un vrai terminal simulé, et des commandes à donner. Chaque réponse est vérifiée automatiquement.</p></header>
+  <main class="wrap">
+  <section class="card"><h2 class="h">Une session</h2>
+   <div class="trio"><div class="tri qcm"><b>6</b><span>QCM</span></div><div class="tri task"><b>3</b><span>Tâches dans le terminal</span></div><div class="tri cmd"><b>3</b><span>Commandes à donner</span></div></div>
+   <h3 class="h3">Thèmes à réviser</h3>
+   <div class="chips" id="chips">${TKEYS.map((k, i) => `<button class="chip ${selThemes.includes(k) ? 'on' : ''}" data-th="${k}" aria-pressed="${selThemes.includes(k)}">${THEMES[k]}<small>${counts[i]}</small></button>`).join('')}</div>
+   <button class="btn primary big" id="start" ${selThemes.length ? '' : 'disabled'}>Démarrer une session</button>
+   <p class="muted small">${BANK.qcm.length} QCM · ${BANK.task.length} tâches · ${BANK.cmd.length} commandes en banque. Les exercices et leurs données changent à chaque session ; ceux déjà vus sont évités tant qu'il en reste de nouveaux.</p>
+  </section>
+  <section class="card"><h2 class="h">Comment ça marche</h2><ul class="how">
+   <li><b>QCM</b> : une seule bonne réponse, correction et explication immédiates.</li>
+   <li><b>Tâche</b> : réalisez la consigne dans le terminal (fichiers, droits, utilisateurs, scripts avec <code>nano</code>…), puis cliquez sur « Vérifier » : chaque point de la consigne est contrôlé.</li>
+   <li><b>Commande</b> : tapez la commande demandée ; elle est exécutée sur un état neuf et comparée au résultat attendu.</li>
+   <li>Une solution affichée = 0 point pour l'exercice. Note finale sur 12, convertie sur 20.</li></ul></section>
+  ${h.length ? `<section class="card"><h2 class="h">Tes résultats</h2><div class="stats"><div><b>${h.length}</b><span>sessions</span></div><div><b>${avg}/20</b><span>moyenne</span></div><div><b>${best}/12</b><span>meilleur score</span></div></div></section>` : ''}
+  </main>`;
+}
+function bindHome() {
+  $('#chips').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; const k = b.dataset.th; selThemes = selThemes.includes(k) ? selThemes.filter(x => x !== k) : [...selThemes, k]; render(); };
+  $('#start').onclick = () => { S = newSession(selThemes); quitArm = false; render(); };
+}
+const cur = () => S.items[S.idx];
+function pills() {
+  return S.items.map((it, i) => { let c = 'pill ' + it.type; if (it.st.done) c += it.st.ok ? ' ok' : ' ko'; if (i === S.idx) c += ' cur'; return `<button class="${c}" data-go="${i}" aria-label="Exercice ${i + 1}">${it.st.done ? (it.st.ok ? '✓' : '✗') : i + 1}</button>`; }).join('');
+}
+function sessionHTML() {
+  const it = cur(); const same = S.items.filter(x => x.type === it.type); const k = same.indexOf(it) + 1;
+  const answered = S.items.filter(x => x.st.done).length;
+  return `<div class="bar"><div class="brand sm"><span class="logo">$_</span> Linux Lab</div><div class="barr"><span class="muted small">${answered}/12 terminés</span><button class="btn ghost sm" id="quit">${quitArm ? 'Confirmer : quitter' : 'Quitter'}</button></div></div>
+  <div class="pills">${pills()}</div>
+  <main class="wrap"><div class="meta"><span class="tag ${it.type}">${TYPES[it.type].label} ${k}/${TYPES[it.type].n}</span><span class="tag th">${THEMES[it.th]}</span></div>
+  ${it.type === 'qcm' ? qcmHTML(it) : it.type === 'task' ? taskHTML(it) : cmdHTML(it)}
+  <div class="nav"><button class="btn" id="prev" ${S.idx === 0 ? 'disabled' : ''}>← Précédent</button>
+   ${S.idx < 11 ? `<button class="btn ${it.st.done ? 'primary' : ''}" id="next">Suivant →</button>` : `<button class="btn primary" id="finish">Terminer la session</button>`}</div>
+  ${S.idx < 11 ? `<div class="center"><button class="btn ghost sm" id="finish2">Terminer maintenant et voir la note</button></div>` : ''}
+  </main>${it.type === 'task' && it.editing ? editorHTML(it) : ''}`;
+}
+function bindSession() {
+  const it = cur();
+  document.querySelector('.pills').onclick = e => { const b = e.target.closest('[data-go]'); if (b) { S.idx = +b.dataset.go; quitArm = false; render(); } };
+  $('#quit').onclick = () => { if (!quitArm) { quitArm = true; render(); } else { S = null; quitArm = false; render(); } };
+  $('#prev').onclick = () => { S.idx--; render(); };
+  if ($('#next')) $('#next').onclick = () => { S.idx++; render(); };
+  const fin = () => { finish(); };
+  if ($('#finish')) $('#finish').onclick = fin; if ($('#finish2')) $('#finish2').onclick = fin;
+  if (it.type === 'qcm') bindQcm(it); else if (it.type === 'task') bindTask(it); else bindCmd(it);
+}
+function finish() {
+  S.finished = true; const s = S.items.filter(x => x.st.ok).length; store.hist = [...(store.hist || []), { t: Date.now(), s }].slice(-30); save(); render();
+}
+
+/* ---- QCM ---- */
+function qcmHTML(it) {
+  const d = it.st.done;
+  return `<section class="card"><h2 class="q">${it.q}</h2><div class="choices">${it.choices.map((c, i) => {
+    let cls = 'ch'; if (d) { if (i === it.ans) cls += ' good'; else if (i === it.sel) cls += ' bad'; } else if (i === it.sel) cls += ' sel';
+    return `<button class="${cls}" data-ch="${i}" ${d ? 'disabled' : ''}><span class="k">${'ABCD'[i]}</span><span>${c}</span></button>`;
+  }).join('')}</div>
+  ${d ? `<div class="fb ${it.st.ok ? 'good' : 'bad'}"><b>${it.st.ok ? 'Bonne réponse !' : 'Pas tout à fait.'}</b> ${it.why}</div>` : `<button class="btn primary" id="valid" ${it.sel == null ? 'disabled' : ''}>Valider ma réponse</button>`}</section>`;
+}
+function bindQcm(it) {
+  document.querySelector('.choices').onclick = e => { if (it.st.done) return; const b = e.target.closest('[data-ch]'); if (!b) return; it.sel = +b.dataset.ch; render(); };
+  if ($('#valid')) $('#valid').onclick = () => { it.st.done = true; it.st.ok = it.sel === it.ans; render(); };
+}
+
+/* ---- Tâche ---- */
+function termHTML(it) { return it.tlog.map(l => l.k === 'in' ? `<div class="tl"><span class="ps">${esc(l.p)}</span> ${esc(l.t)}</div>` : `<div class="to">${esc(l.t)}</div>`).join(''); }
+function resHTML(it) {
+  if (!it.res) return '';
+  const ok = it.res.every(r => r[1]);
+  return `<div class="checklist ${ok ? 'allok' : ''}">${it.res.map(r => `<div class="ci ${r[1] ? 'y' : 'n'}"><span>${r[1] ? '✓' : '✗'}</span>${esc(r[0])}</div>`).join('')}</div>` +
+    (ok && !it.st.revealed ? `<div class="fb good"><b>Tâche réussie !</b> Tous les points sont validés.</div>` : ok ? '' : `<div class="fb bad">Il reste des points à corriger : continuez dans le terminal puis re-vérifiez.</div>`);
+}
+function solHTML(it) {
+  let s = ''; if (it.solFiles) Object.keys(it.solFiles).forEach(f => { s += `# contenu de ${f} (avec nano)\n${it.solFiles[f]}\n`; }); s += (it.solFiles ? '# puis dans le terminal :\n' : '') + it.sol.join('\n');
+  return `<div class="sol"><b>Solution possible</b><pre>${esc(s)}</pre></div>`;
+}
+function taskHTML(it) {
+  return `<section class="card"><h2 class="q">${it.title}</h2><p class="stmt">${it.text}</p></section>
+  <section class="termwrap"><div class="termhead"><i></i><i></i><i></i><span>terminal — ${esc(it.sh.user)}@linux</span></div>
+   <div class="term" id="term"><div id="tout">${termHTML(it)}</div><div class="tline"><span class="ps" id="ps1">${esc(ps1(it))}</span><input id="tin" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Ligne de commande"></div></div></section>
+  <div class="actions"><button class="btn primary" id="verify" ${it.st.done ? 'disabled' : ''}>Vérifier</button><button class="btn" id="hint">Indice</button><button class="btn" id="reset" ${it.st.done ? 'disabled' : ''}>Réinitialiser</button>
+   ${it.st.revealed ? '' : it.confirmSol ? '<button class="btn danger" id="sol">Confirmer : voir la solution (0 point)</button>' : '<button class="btn ghost" id="sol">Solution</button>'}</div>
+  ${it.hintOn ? `<div class="fb hint"><b>Indice :</b> ${it.hint}</div>` : ''}
+  <div id="res">${resHTML(it)}</div>${it.st.revealed ? solHTML(it) : ''}`;
+}
+function runLine(it, line) {
+  it.tlog.push({ k: 'in', p: ps1(it), t: line });
+  if (line.trim()) { it.thist.push(line); const r = it.sh.run(line); if (it.sh.clear) it.tlog = []; else if (r.out) it.tlog.push({ k: 'out', t: r.out }); }
+  it.hp = it.thist.length;
+}
+function complete(it, input) {
+  const v = input.value; const i = v.lastIndexOf(' '); const head = v.slice(0, i + 1), tok = v.slice(i + 1); const j = tok.lastIndexOf('/');
+  const dirPart = j >= 0 ? tok.slice(0, j + 1) : '', pre = tok.slice(j + 1); const d = it.sh.node(dirPart || '.');
+  if (!d || d.t !== 'd') return; const m = Object.keys(d.c).filter(n => n.startsWith(pre) && (pre.startsWith('.') || n[0] !== '.')).sort();
+  if (!m.length) return;
+  if (m.length === 1) { input.value = head + dirPart + m[0] + (d.c[m[0]].t === 'd' ? '/' : ' '); return; }
+  let p = m[0]; m.forEach(x => { while (!x.startsWith(p)) p = p.slice(0, -1); }); input.value = head + dirPart + p;
+  if (it._tabLast === v) { it.tlog.push({ k: 'out', t: m.join('  ') + '\n' }); refreshTerm(it); } it._tabLast = v;
+}
+function refreshTerm(it) {
+  $('#tout').innerHTML = termHTML(it); $('#ps1').textContent = ps1(it); const t = $('#term'); t.scrollTop = t.scrollHeight;
+}
+function bindTask(it) {
+  const inp = $('#tin'), term = $('#term'); term.scrollTop = term.scrollHeight;
+  term.onclick = () => { if (!getSelection().toString()) inp.focus(); };
+  inp.onkeydown = e => {
+    if (e.key === 'Enter') { e.preventDefault(); const line = inp.value; inp.value = ''; runLine(it, line); refreshTerm(it); if (it.editing) render(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); if (it.hp > 0) inp.value = it.thist[--it.hp] || ''; }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); if (it.hp < it.thist.length - 1) inp.value = it.thist[++it.hp]; else { it.hp = it.thist.length; inp.value = ''; } }
+    else if (e.key === 'Tab') { e.preventDefault(); complete(it, inp); }
+    else if (e.key === 'l' && e.ctrlKey) { e.preventDefault(); it.tlog = []; refreshTerm(it); }
+  };
+  $('#verify').onclick = () => { it.res = it.check(ctx(it.sh)); it.st.tries++; if (it.res.every(r => r[1])) { it.st.done = true; it.st.ok = !it.st.revealed; } render(); };
+  $('#hint').onclick = () => { it.hintOn = !it.hintOn; render(); };
+  $('#reset').onclick = () => { initTerm(it); render(); };
+  $('#sol').onclick = () => { if (!it.confirmSol) { it.confirmSol = true; render(); } else { it.st.revealed = true; it.st.done = true; it.st.ok = false; it.confirmSol = false; render(); } };
+  if (it.editing) bindEditor(it);
+}
+function editorHTML(it) {
+  return `<div class="modal"><div class="ed"><div class="edhead"><b>nano — ${esc(it.editing.name)}</b><span class="muted small">Enregistrez pour écrire le fichier</span></div><textarea id="edta" spellcheck="false" autocapitalize="none" autocorrect="off">${esc(it.editing.content)}</textarea>
+  <div class="edact"><button class="btn primary" id="edsave">Enregistrer et fermer</button><button class="btn" id="edcancel">Annuler</button></div></div></div>`;
+}
+function bindEditor(it) {
+  const ta = $('#edta'); ta.focus();
+  ta.onkeydown = e => { if (e.key === 'Tab') { e.preventDefault(); const s = ta.selectionStart; ta.value = ta.value.slice(0, s) + '  ' + ta.value.slice(ta.selectionEnd); ta.selectionStart = ta.selectionEnd = s + 2; } };
+  $('#edsave').onclick = () => { const err = it.sh.saveEdit(it.editing.path, ta.value.endsWith('\n') || !ta.value ? ta.value : ta.value + '\n'); it.tlog.push({ k: 'out', t: err || `[fichier ${it.editing.name} enregistré]\n` }); it.editing = null; render(); };
+  $('#edcancel').onclick = () => { it.tlog.push({ k: 'out', t: '[modification annulée]\n' }); it.editing = null; render(); };
+}
+
+/* ---- Commande ---- */
+function contextHTML(it) {
+  const files = Object.keys((it.setup && it.setup.files) || {}); const peek = it.peek || []; let h = '';
+  const shown = files.filter(f => !f.endsWith('/'));
+  if (shown.length || (it.setup && it.setup.procs)) {
+    h += `<details class="ctxd" ${peek.length ? 'open' : ''}><summary>Contexte : fichiers du dossier courant (~)</summary><div class="ctx">`;
+    if (shown.length) h += `<div class="ctxl">${shown.map(f => `<code>${esc(f)}</code>`).join(' ')}</div>`;
+    peek.forEach(p => { h += `<div class="peek"><b>${esc(p)}</b><pre>${esc(it.setup.files[p].c !== undefined ? it.setup.files[p].c : it.setup.files[p])}</pre></div>`; });
+    h += '</div></details>';
+  }
+  h += `<details class="ctxd"><summary>Système : comptes et groupes disponibles</summary><div class="ctx small">Utilisateurs : <code>etudiant</code> (vous, membre de sudo), <code>alice</code>, <code>bob</code>, <code>www-data</code>. Groupes : <code>devs</code>, <code>staff</code>, <code>compta</code>, <code>sudo</code>. Vous êtes dans <code>/home/etudiant</code>.</div></details>`;
+  return h;
+}
+function cmdHTML(it) {
+  return `<section class="card"><h2 class="q">Donnez la commande</h2><p class="stmt">${it.text}</p>${contextHTML(it)}</section>
+  <section class="termwrap"><div class="termhead"><i></i><i></i><i></i><span>entrez UNE commande (état neuf à chaque essai)</span></div>
+   <div class="term"><div class="tline"><span class="ps">etudiant@linux:~$</span><input id="cin" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send" value="${esc(it.last || '')}" ${it.st.done ? 'disabled' : ''} aria-label="Commande"></div>
+   ${it.out != null ? `<div class="to">${esc(it.out || '(aucune sortie)')}</div>` : ''}</div></section>
+  <div class="actions"><button class="btn primary" id="run" ${it.st.done ? 'disabled' : ''}>Exécuter et vérifier</button><button class="btn" id="hint">Indice</button>
+   ${it.st.revealed ? '' : it.confirmSol ? '<button class="btn danger" id="sol">Confirmer : voir la solution (0 point)</button>' : '<button class="btn ghost" id="sol">Solution</button>'}</div>
+  ${it.hintOn ? `<div class="fb hint"><b>Indice :</b> ${it.hint}</div>` : ''}
+  ${it.verdict ? `<div class="fb ${it.verdict.ok ? 'good' : 'bad'}">${it.verdict.msg}</div>` : ''}
+  ${it.st.revealed || (it.st.done && !it.st.ok) ? `<div class="sol"><b>Solution</b><pre>${esc(it.ref)}</pre>${(it.alts || []).length ? `<div class="muted small">Variantes acceptées : ${(it.alts || []).slice(0, 4).map(a => `<code>${esc(a)}</code>`).join(' ')}</div>` : ''}</div>` : ''}`;
+}
+function bindCmd(it) {
+  const inp = $('#cin'); const go = () => {
+    const line = inp.value.trim(); if (!line) return; it.last = line; it.st.tries++;
+    const r = evalCmd(it, line); it.out = r.out;
+    if (r.ok) { it.st.done = true; it.st.ok = !it.st.revealed; it.verdict = { ok: true, msg: '<b>Correct !</b> Votre commande produit exactement le résultat attendu.' }; }
+    else if (r.must) it.verdict = { ok: false, msg: 'La consigne impose d\'utiliser l\'outil ou la syntaxe demandés : votre commande ne le fait pas.' };
+    else if (r.outOk && !r.stOk) it.verdict = { ok: false, msg: 'L\'affichage est correct, mais l\'état du système ne correspond pas (fichiers, droits, variables, processus…).' };
+    else it.verdict = { ok: false, msg: 'Ce n\'est pas le résultat attendu. Relisez la consigne et réessayez.' };
+    render();
+  };
+  inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
+  $('#run').onclick = go;
+  $('#hint').onclick = () => { it.last = inp.value; it.hintOn = !it.hintOn; render(); };
+  $('#sol').onclick = () => { it.last = inp.value; if (!it.confirmSol) { it.confirmSol = true; render(); } else { it.st.revealed = true; it.st.done = true; it.st.ok = false; it.confirmSol = false; render(); } };
+}
+
+/* ---------- résultats ---------- */
+function resultHTML() {
+  const total = S.items.filter(x => x.st.ok).length; const note = (total / 12 * 20).toFixed(1);
+  const by = t => { const l = S.items.filter(x => x.type === t); return [l.filter(x => x.st.ok).length, l.length]; };
+  const msg = total >= 10 ? 'Excellent, tu es prêt(e) !' : total >= 7 ? 'Bien. Encore un peu de pratique sur les points ratés.' : 'Courage : refais une session, la pratique au terminal fait toute la différence.';
+  const themeRows = TKEYS.filter(k => S.items.some(x => x.th === k)).map(k => { const l = S.items.filter(x => x.th === k); const g = l.filter(x => x.st.ok).length; return `<div class="trow"><span>${THEMES[k]}</span><div class="tbar"><i style="width:${g / l.length * 100}%"></i></div><b>${g}/${l.length}</b></div>`; }).join('');
+  return `<header class="hero small"><div class="brand"><span class="logo">$_</span> Linux Lab</div><h1>Résultat de la session</h1></header><main class="wrap">
+  <section class="card center"><div class="big-score">${total}<small>/12</small></div><div class="note">${note} / 20</div><p class="lead2">${msg}</p>
+   <div class="trio"><div class="tri qcm"><b>${by('qcm').join('/')}</b><span>QCM</span></div><div class="tri task"><b>${by('task').join('/')}</b><span>Tâches</span></div><div class="tri cmd"><b>${by('cmd').join('/')}</b><span>Commandes</span></div></div>
+   <div class="actions c"><button class="btn primary big" id="again">Nouvelle session</button><button class="btn" id="home">Accueil</button></div></section>
+  <section class="card"><h2 class="h">Par thème</h2>${themeRows}</section>
+  <section class="card"><h2 class="h">Revue des exercices</h2>${S.items.map((it, i) => `<div class="rev ${it.st.ok ? 'y' : 'n'}"><span class="rk">${it.st.ok ? '✓' : '✗'}</span><div><div class="rt"><span class="tag ${it.type}">${TYPES[it.type].label}</span> <span class="muted small">${THEMES[it.th]}</span></div>
+   <div class="rq">${it.type === 'qcm' ? it.q : it.type === 'task' ? it.title : it.text}</div>
+   ${!it.st.ok ? (it.type === 'qcm' ? `<div class="small">Bonne réponse : <b>${it.choices[it.ans]}</b>. ${it.why}</div>` : it.type === 'cmd' ? `<div class="small">Réponse : <code>${esc(it.ref)}</code></div>` : `<div class="small">Solution : <code>${esc(it.sol.join(' ; '))}</code>${it.solFiles ? ' (+ le contenu du script)' : ''}</div>`) : ''}</div></div>`).join('')}</section></main>`;
+}
+function bindResult() {
+  $('#again').onclick = () => { S = newSession(S.themes); render(); };
+  $('#home').onclick = () => { S = null; render(); };
+}
+render();
+})();
