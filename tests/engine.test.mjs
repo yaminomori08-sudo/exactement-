@@ -11,7 +11,7 @@ function loadLab() {
   const context = { console };
   context.window = context;
   vm.createContext(context);
-  for (const file of ["engine.js", "bank.js", "bank-extra.js", "subjects-extra.js", "subjects-bank.js", "grading.js"]) {
+  for (const file of ["engine.js", "bank.js", "bank-extra.js", "subjects-extra.js", "subjects-bank.js", "algo-clean.js", "grading.js"]) {
     vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), context, { filename: file });
   }
   return context;
