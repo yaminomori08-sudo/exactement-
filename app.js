@@ -129,9 +129,9 @@ function solHTML(it) {
 }
 function taskHTML(it) {
   return `<section class="card"><h2 class="q">${it.title}</h2><p class="stmt">${it.text}</p></section>
-  <section class="termwrap"><div class="termhead"><i></i><i></i><i></i><span>terminal — ${esc(it.sh.user)}@linux</span></div>
+  <section class="termwrap"><div class="termhead"><i></i><i></i><i></i><span>terminal — ${esc(it.sh.user)}@linux · vous</span></div>
    <div class="term" id="term"><div id="tout">${termHTML(it)}</div><div class="tline"><span class="ps" id="ps1">${esc(ps1(it))}</span><input id="tin" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Ligne de commande"></div></div></section>
-  <div class="actions"><button class="btn primary" id="verify" ${it.st.done ? 'disabled' : ''}>Vérifier</button><button class="btn" id="hint">Indice</button><button class="btn" id="reset" ${it.st.done ? 'disabled' : ''}>Réinitialiser</button>
+  <div class="actions"><button class="btn primary" id="verify" ${it.st.done ? 'disabled' : ''}>Vérifier</button><button class="btn" id="hint">Indice</button><button class="btn" id="clear">Effacer</button><button class="btn" id="reset" ${it.st.done ? 'disabled' : ''}>Réinitialiser</button>
    ${it.st.revealed ? '' : it.confirmSol ? '<button class="btn danger" id="sol">Confirmer : voir la solution (0 point)</button>' : '<button class="btn ghost" id="sol">Solution</button>'}</div>
   ${it.hintOn ? `<div class="fb hint"><b>Indice :</b> ${it.hint}</div>` : ''}
   <div id="res">${resHTML(it)}</div>${it.st.revealed ? solHTML(it) : ''}`;
@@ -165,6 +165,7 @@ function bindTask(it) {
   };
   $('#verify').onclick = () => { it.res = it.check(ctx(it.sh)); it.st.tries++; if (it.res.every(r => r[1])) { it.st.done = true; it.st.ok = !it.st.revealed; } render(); };
   $('#hint').onclick = () => { it.hintOn = !it.hintOn; render(); };
+  $('#clear').onclick = () => { it.tlog = []; refreshTerm(it); inp.focus(); };
   $('#reset').onclick = () => { initTerm(it); render(); };
   $('#sol').onclick = () => { if (!it.confirmSol) { it.confirmSol = true; render(); } else { it.st.revealed = true; it.st.done = true; it.st.ok = false; it.confirmSol = false; render(); } };
   if (it.editing) bindEditor(it);
@@ -195,10 +196,10 @@ function contextHTML(it) {
 }
 function cmdHTML(it) {
   return `<section class="card"><h2 class="q">Donnez la commande</h2><p class="stmt">${it.text}</p>${contextHTML(it)}</section>
-  <section class="termwrap"><div class="termhead"><i></i><i></i><i></i><span>entrez UNE commande (état neuf à chaque essai)</span></div>
+  <section class="termwrap"><div class="termhead"><i></i><i></i><i></i><span>terminal — etudiant@linux · vous · état neuf à chaque essai</span></div>
    <div class="term"><div class="tline"><span class="ps">etudiant@linux:~$</span><input id="cin" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send" value="${esc(it.last || '')}" ${it.st.done ? 'disabled' : ''} aria-label="Commande"></div>
    ${it.out != null ? `<div class="to">${esc(it.out || '(aucune sortie)')}</div>` : ''}</div></section>
-  <div class="actions"><button class="btn primary" id="run" ${it.st.done ? 'disabled' : ''}>Exécuter et vérifier</button><button class="btn" id="hint">Indice</button>
+  <div class="actions"><button class="btn primary" id="run" ${it.st.done ? 'disabled' : ''}>Exécuter et vérifier</button><button class="btn" id="hint">Indice</button><button class="btn" id="clear">Effacer</button>
    ${it.st.revealed ? '' : it.confirmSol ? '<button class="btn danger" id="sol">Confirmer : voir la solution (0 point)</button>' : '<button class="btn ghost" id="sol">Solution</button>'}</div>
   ${it.hintOn ? `<div class="fb hint"><b>Indice :</b> ${it.hint}</div>` : ''}
   ${it.verdict ? `<div class="fb ${it.verdict.ok ? 'good' : 'bad'}">${it.verdict.msg}</div>` : ''}
@@ -217,6 +218,7 @@ function bindCmd(it) {
   inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
   $('#run').onclick = go;
   $('#hint').onclick = () => { it.last = inp.value; it.hintOn = !it.hintOn; render(); };
+  $('#clear').onclick = () => { it.out = null; it.verdict = null; it.last = ''; render(); $('#cin').focus(); };
   $('#sol').onclick = () => { it.last = inp.value; if (!it.confirmSol) { it.confirmSol = true; render(); } else { it.st.revealed = true; it.st.done = true; it.st.ok = false; it.confirmSol = false; render(); } };
 }
 
