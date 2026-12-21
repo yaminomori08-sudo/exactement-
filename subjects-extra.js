@@ -174,11 +174,23 @@ C('algo', () => ({
 
 const originalEvalCmd = G.Bank.evalCmd;
 const normalizeCode = value => String(value ?? '').trim().replace(/\s+/g, ' ');
+const canonicalCode = value => String(value ?? '').toLowerCase();
+G.Bank.canonicalCode = canonicalCode;
 G.Bank.evalCmd = (exercise, line) => {
   if (exercise.th !== 'python' && exercise.th !== 'algo') return originalEvalCmd(exercise, line);
   const candidates = [exercise.ref, ...(exercise.alts || [])];
-  const ok = candidates.some(candidate => normalizeCode(candidate) === normalizeCode(line));
-  return { ok, out: ok ? (exercise.output || '') : 'Code non reconnu', must: false, outOk: false, stOk: false };
+  const exact = candidates.some(candidate => normalizeCode(candidate) === normalizeCode(line));
+  if (exact) return { ok: true, out: exercise.output || '', warning: null, must: false, outOk: false, stOk: false };
+  const equivalent = candidates.some(candidate => canonicalCode(candidate) === canonicalCode(line));
+  if (equivalent) return {
+    ok: true,
+    out: exercise.output || '',
+    warning: 'Ton code est correct, mais la casse diffère de la solution (majuscules/minuscules).',
+    must: false,
+    outOk: false,
+    stOk: false
+  };
+  return { ok: false, out: 'Code non reconnu', warning: null, must: false, outOk: false, stOk: false };
 };
 
 })(typeof window !== 'undefined' ? window : globalThis);

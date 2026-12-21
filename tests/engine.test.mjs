@@ -57,6 +57,16 @@ test("toutes les commandes de référence et alternatives sont validées", () =>
   }
 });
 
+test("la correction signale les différences de majuscules", () => {
+  const entry = BANK.cmd.find(item => item.th === "python");
+  const item = Object.assign({ th: entry.th }, entry.gen(rng(1)));
+  const result = evalCmd(item, item.ref.toUpperCase());
+  assert.ok(result.ok);
+  assert.ok(result.warning);
+  const different = evalCmd(item, item.ref.replace("Bonjour", "Au revoir"));
+  assert.equal(different.ok, false);
+});
+
 test("toutes les solutions de tâches satisfont leurs contrôles", () => {
   for (let seed = 1; seed <= 5; seed += 1) {
     const random = rng(seed * 7919);

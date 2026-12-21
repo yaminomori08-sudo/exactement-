@@ -1,6 +1,6 @@
 'use strict';
 (function () {
-const { BANK, THEMES, rng, buildShell, ctx, evalCmd } = window.Bank;
+const { BANK, THEMES, rng, buildShell, ctx, evalCmd, canonicalCode } = window.Bank;
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const SPECIAL_KEYS = ['<', '>', '|', '/', '\\', '&', '$', '#', '*', '(', ')', '[', ']', '{', '}', ';', "'", '"', '`'];
@@ -20,6 +20,41 @@ function bindSpecialKeys(input) {
       input.dispatchEvent(new Event('input', { bubbles: true }));
     };
   });
+}
+function highlightCode(source, theme) {
+  const pythonKeywords = new Set(['if', 'else', 'elif', 'for', 'while', 'in', 'def', 'return', 'import', 'from', 'as', 'and', 'or', 'not', 'true', 'false', 'none', 'break', 'continue', 'class', 'try', 'except', 'finally', 'with', 'lambda', 'pass', 'raise', 'yield', 'global', 'nonlocal', 'assert', 'del', 'is']);
+  const pseudoKeywords = new Set(['debut', 'fin', 'si', 'alors', 'sinon', 'pour', 'de', 'a', 'faire', 'afficher', 'tantque', 'retourner', 'fonction', 'procedure', 'variable', 'constante', 'lire', 'ecrire']);
+  const keywords = theme === 'python' ? pythonKeywords : pseudoKeywords;
+  const pattern = /(#[^\n]*|\/\/[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b\d+(?:\.\d+)?\b|[A-Za-z_][A-Za-z0-9_]*|<-|==|!=|<=|>=|[+\-*/%<>=&|!])/g;
+  let html = '', last = 0, match;
+  while ((match = pattern.exec(source)) !== null) {
+    html += esc(source.slice(last, match.index));
+    const token = match[0];
+    let className = '';
+    if (token.startsWith('#') || token.startsWith('//')) className = 'tok-comment';
+    else if (token.startsWith('"') || token.startsWith("'")) className = 'tok-string';
+    else if (/^\d/.test(token)) className = 'tok-number';
+    else if (/^[A-Za-z_]/.test(token)) {
+      const lower = token.toLowerCase();
+      if (keywords.has(lower)) className = 'tok-keyword';
+      else if (source[pattern.lastIndex] === '(') className = 'tok-function';
+    } else className = 'tok-operator';
+    html += className ? `<span class="${className}">${esc(token)}</span>` : esc(token);
+    last = pattern.lastIndex;
+  }
+  html += esc(source.slice(last));
+  return html;
+}
+function initCodeEditor(input, theme) {
+  const highlight = $('#code-highlight');
+  const update = () => {
+    highlight.innerHTML = highlightCode(input.value, theme);
+    highlight.scrollTop = input.scrollTop;
+    highlight.scrollLeft = input.scrollLeft;
+  };
+  input.addEventListener('input', update);
+  input.addEventListener('scroll', update);
+  update();
 }
 const TYPES = { qcm: { label: 'QCM', n: 6 }, task: { label: 'Tâche', n: 3 }, cmd: { label: 'Commande', n: 3 } };
 const TKEYS = Object.keys(THEMES);
@@ -182,7 +217,7 @@ function taskHTML(it) {
   <div class="actions"><button class="btn primary" id="verify" ${it.st.done ? 'disabled' : ''}>Vérifier</button><button class="btn" id="hint">Indice</button><button class="btn" id="clear">Effacer</button><button class="btn" id="reset" ${it.st.done ? 'disabled' : ''}>Réinitialiser</button>
    ${it.st.revealed ? '' : it.confirmSol ? '<button class="btn danger" id="sol">Confirmer : voir la solution (0 point)</button>' : '<button class="btn ghost" id="sol">Solution</button>'}</div>
   ${it.hintOn ? `<div class="fb hint"><b>Indice :</b> ${it.hint}</div>` : ''}
-  <div id="res">${resHTML(it)}</div>${it.st.revealed ? solHTML(it) : ''}`;
+  <div id="res">${resHTML(it)}</div>${it.warning ? `<div class="fb hint">${it.warning}</div>` : ''}${it.st.revealed ? solHTML(it) : ''}`;
 }
 function runLine(it, line) {
   it.tlog.push({ k: 'in', p: ps1(it), t: line });
@@ -276,19 +311,26 @@ function bindCmd(it) {
 function codeTaskHTML(it) {
   return `<section class="card"><h2 class="q">${it.title}</h2><p class="stmt">${it.text}</p></section>
   <section class="termwrap"><div class="termhead"><i></i><i></i><i></i><span>éditeur — ${THEMES[it.th]} · vous</span></div>
-   <div class="ed"><textarea id="code-input" spellcheck="false">${esc(it.code || '')}</textarea></div></section>
+   <div class="ed code-editor"><pre class="code-highlight" aria-hidden="true"><code id="code-highlight"></code></pre><textarea id="code-input" class="code-input" spellcheck="false">${esc(it.code || '')}</textarea></div></section>
   ${specialKeysHTML()}
   <div class="actions"><button class="btn primary" id="verify-code" ${it.st.done ? 'disabled' : ''}>Vérifier</button><button class="btn" id="hint-code">Indice</button><button class="btn" id="clear-code">Effacer</button><button class="btn" id="reset-code" ${it.st.done ? 'disabled' : ''}>Réinitialiser</button>
    ${it.st.revealed ? '' : it.confirmSol ? '<button class="btn danger" id="sol-code">Confirmer : voir la solution (0 point)</button>' : '<button class="btn ghost" id="sol-code">Solution</button>'}</div>
   ${it.hintOn ? `<div class="fb hint"><b>Indice :</b> ${it.hint}</div>` : ''}
-  <div id="res">${resHTML(it)}</div>${it.st.revealed ? solHTML(it) : ''}`;
+  <div id="res">${resHTML(it)}</div>${it.warning ? `<div class="fb hint">${it.warning}</div>` : ''}${it.st.revealed ? solHTML(it) : ''}`;
 }
 function bindCodeTask(it) {
   const input = $('#code-input');
   bindSpecialKeys(input);
+  initCodeEditor(input, it.th);
   input.oninput = () => { it.code = input.value; };
   $('#verify-code').onclick = () => {
-    it.res = it.checkCode(it.code);
+    let checks = it.checkCode(it.code);
+    it.warning = '';
+    if (!checks.every(([, ok]) => ok) && canonicalCode(it.code) === canonicalCode(it.sol.join('\n'))) {
+      checks = checks.map(([label]) => [label, true]);
+      it.warning = 'Ton code est correct, mais la casse diffère de la solution (majuscules/minuscules).';
+    }
+    it.res = checks;
     it.st.tries++;
     if (it.res.every(([, ok]) => ok)) { it.st.done = true; it.st.ok = !it.st.revealed; }
     render();
@@ -304,7 +346,7 @@ function bindCodeTask(it) {
 function codeCmdHTML(it) {
   return `<section class="card"><h2 class="q">Donnez le code</h2><p class="stmt">${it.text}</p></section>
   <section class="termwrap"><div class="termhead"><i></i><i></i><i></i><span>éditeur — ${THEMES[it.th]} · vous</span></div>
-   <div class="ed"><textarea id="code-input" spellcheck="false">${esc(it.last || it.starter || '')}</textarea></div>
+   <div class="ed code-editor"><pre class="code-highlight" aria-hidden="true"><code id="code-highlight"></code></pre><textarea id="code-input" class="code-input" spellcheck="false">${esc(it.last || it.starter || '')}</textarea></div>
    ${it.out != null ? `<div class="to">${esc(it.out || '(aucune sortie)')}</div>` : ''}</section>
   ${specialKeysHTML()}
   <div class="actions"><button class="btn primary" id="run-code" ${it.st.done ? 'disabled' : ''}>Exécuter et vérifier</button><button class="btn" id="hint-code">Indice</button><button class="btn" id="clear-code">Effacer</button>
@@ -316,6 +358,7 @@ function codeCmdHTML(it) {
 function bindCodeCmd(it) {
   const input = $('#code-input');
   bindSpecialKeys(input);
+  initCodeEditor(input, it.th);
   input.oninput = () => { it.last = input.value; };
   const go = () => {
     const source = input.value;
