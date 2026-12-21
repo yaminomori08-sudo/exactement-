@@ -11,18 +11,18 @@ function seededRandom(seed) {
   };
 }
 
-test("la banque contient 60 types uniques", () => {
-  assert.equal(EXERCISES.length, 60);
-  assert.equal(new Set(EXERCISES.map((exercise) => exercise.id)).size, 60);
+test("la banque contient 80 types uniques", () => {
+  assert.equal(EXERCISES.length, 80);
+  assert.equal(new Set(EXERCISES.map((exercise) => exercise.id)).size, 80);
 });
 
-test("chaque catégorie et chaque format contient quatre exercices", () => {
+test("chaque catégorie et chaque format contient au moins quatre exercices", () => {
   for (const category of CATEGORIES) {
     for (const kind of ["qcm", "task", "command"]) {
       const count = EXERCISES.filter((exercise) => (
         exercise.category === category.id && exercise.kind === kind
       )).length;
-      assert.equal(count, 4, `${category.id}/${kind}`);
+      assert.ok(count >= 4, `${category.id}/${kind}`);
     }
   }
 });

@@ -4,7 +4,7 @@ Application web statique d’entraînement pour un examen Linux.
 
 ## Fonctionnalités
 
-- 60 types d’exercices répartis entre bureautique/fichiers, administration, droits, scripts et commandes spéciales.
+- 80 types d’exercices répartis entre bureautique/fichiers, administration, droits, scripts et commandes spéciales.
 - Une série contient 6 QCM, 3 tâches et 3 commandes à donner.
 - Le tirage aléatoire couvre les cinq catégories à chaque série sans répéter un exercice dans la série.
 - Un terminal simulé vérifie les commandes saisies et affiche la correction.
@@ -29,4 +29,4 @@ npm test
 npm run check
 ```
 
-Les tests vérifient la banque de 60 exercices, la composition des séries, la couverture des catégories, l’absence de doublons et la correction des commandes.
+Les tests vérifient la banque de 80 exercices, la composition des séries, la couverture des catégories, l’absence de doublons et la correction des commandes.
