@@ -9,7 +9,7 @@ const T = (th, fn) => BANK.task.push({ th, gen: fn });
 const C = (th, fn) => BANK.cmd.push({ th, gen: fn });
 
 THEMES.python = 'Python';
-THEMES.algo = 'Algorithmique';
+THEMES.algo = 'Algorithmique (Awalgo)';
 
 Q('python', `Que fait print("Bonjour") ?`, `Affiche Bonjour à l’écran`, [`Crée un fichier Bonjour`, `Demande une saisie`, `Calcule une addition`], `print affiche une valeur dans la console Python.`);
 Q('python', `Quelle affectation de variable est correcte en Python ?`, `age = 20`, [`age = = 20`, `$age = 20`, `var age = 20`], `En Python, on écrit simplement nom = valeur sans $ ni mot-clé var.`);
