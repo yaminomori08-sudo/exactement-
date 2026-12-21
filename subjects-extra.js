@@ -176,12 +176,17 @@ const originalEvalCmd = G.Bank.evalCmd;
 const normalizeCode = value => String(value ?? '').trim().replace(/\s+/g, ' ');
 const canonicalCode = value => String(value ?? '').toLowerCase();
 G.Bank.canonicalCode = canonicalCode;
+const extractInstruction = value => {
+  const match = String(value ?? '').match(/Debut([\s\S]*)\bFin\b/i);
+  return match ? match[1] : value;
+};
 G.Bank.evalCmd = (exercise, line) => {
   if (exercise.th !== 'python' && exercise.th !== 'algo') return originalEvalCmd(exercise, line);
   const candidates = [exercise.ref, ...(exercise.alts || [])];
-  const exact = candidates.some(candidate => normalizeCode(candidate) === normalizeCode(line));
+  const sources = [line, extractInstruction(line)];
+  const exact = candidates.some(candidate => sources.some(source => normalizeCode(candidate) === normalizeCode(source)));
   if (exact) return { ok: true, out: exercise.output || '', warning: null, must: false, outOk: false, stOk: false };
-  const equivalent = candidates.some(candidate => canonicalCode(candidate) === canonicalCode(line));
+  const equivalent = candidates.some(candidate => sources.some(source => canonicalCode(candidate) === canonicalCode(source)));
   if (equivalent) return {
     ok: true,
     out: exercise.output || '',

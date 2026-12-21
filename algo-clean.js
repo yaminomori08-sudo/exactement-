@@ -8,10 +8,18 @@ const Q = (q, good, bad) => BANK.qcm.push({ th: 'algo', gen: R => {
   const choices = R.shuffle([good, ...bad]);
   return { q, choices, ans: choices.indexOf(good), why: `Bonne réponse : ${good}.` };
 } });
+const algoStarter = (title, text) => {
+  const declarations = [];
+  if (/nom/i.test(title + text)) declarations.push('Variable nom : Texte');
+  if (/liste|tableau/i.test(title + text)) declarations.push('Variable liste : Tableau[3] de Entier');
+  if (/recherche|trouve/i.test(title + text)) declarations.push('Variable trouve : Logique');
+  declarations.push('Variable a, b, resultat : Entier');
+  return `Algorithme Exercice\n${declarations.join('\n')}\nDebut\n  // Ton code Awalgo ici\nFin`;
+};
 const T = (title, text, solution, patterns, hint) => BANK.task.push({ th: 'algo', gen: () => ({
   title,
   text,
-  starter: '// Ton pseudocode Awalgo ici\n',
+  starter: algoStarter(title, text),
   sol: [solution],
   hint,
   checkCode: source => patterns.map((pattern, index) => [`critère ${index + 1}`, pattern.test(source)])
@@ -21,6 +29,7 @@ const C = (text, ref, output, alts = []) => BANK.cmd.push({ th: 'algo', gen: () 
   ref,
   alts,
   output,
+  starter: algoStarter('Commande', text),
   hint: 'Utilise la syntaxe Awalgo : Algorithme, Variable, Debut, Fin, SI…FINSI, POUR…FINPR, TANT QUE…FINTQ, Lire, Ecrire.'
 }) });
 
