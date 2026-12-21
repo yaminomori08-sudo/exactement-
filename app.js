@@ -24,11 +24,16 @@ function bindSpecialKeys(input) {
 const TYPES = { qcm: { label: 'QCM', n: 6 }, task: { label: 'Tâche', n: 3 }, cmd: { label: 'Commande', n: 3 } };
 const TKEYS = Object.keys(THEMES);
 const isCodeTheme = th => th === 'python' || th === 'algo';
+const SUBJECTS = {
+  linux: { label: 'Linux', themes: ['bureautique', 'admin', 'droit', 'script', 'special'] },
+  python: { label: 'Python', themes: ['python'] },
+  algo: { label: 'Algorithmique', themes: ['algo'] }
+};
 let store = { seen: {}, hist: [] };
 try { const s = localStorage.getItem('linuxlab1'); if (s) store = Object.assign(store, JSON.parse(s)); } catch (e) { }
 const save = () => { try { localStorage.setItem('linuxlab1', JSON.stringify(store)); } catch (e) { } };
 
-let S = null, selThemes = [...TKEYS], quitArm = false;
+let S = null, selThemes = [...SUBJECTS.linux.themes], quitArm = false;
 
 /* ---------- session ---------- */
 function newSession(themes) {
@@ -39,7 +44,10 @@ function newSession(themes) {
     if (fresh.length < n) { store.seen[type] = seen = []; fresh = pool; }
     const order = R.shuffle(themes); const chosen = []; let k = 0;
     while (chosen.length < n) {
-      const th = order[k++ % order.length]; const c = R.shuffle(fresh.filter(x => x.e.th === th && !chosen.includes(x)));
+      const th = order[k++ % order.length];
+      const unused = fresh.filter(x => x.e.th === th && !chosen.includes(x));
+      const available = unused.length ? unused : fresh.filter(x => x.e.th === th);
+      const c = R.shuffle(available);
       if (c.length) chosen.push(c[0]); else if (k > 60) { chosen.push(R.shuffle(fresh.filter(x => !chosen.includes(x)))[0]); }
     }
     chosen.forEach(x => {
@@ -72,15 +80,22 @@ function render() {
 }
 function homeHTML() {
   const h = store.hist || []; const avg = h.length ? (h.reduce((s, x) => s + x.s, 0) / h.length / 12 * 20).toFixed(1) : null; const best = h.length ? Math.max(...h.map(x => x.s)) : null;
-  const counts = TKEYS.map(k => BANK.qcm.filter(e => e.th === k).length + BANK.task.filter(e => e.th === k).length + BANK.cmd.filter(e => e.th === k).length);
+  const counts = Object.fromEntries(Object.entries(SUBJECTS).map(([key, subject]) => [key,
+    BANK.qcm.filter(e => subject.themes.includes(e.th)).length +
+    BANK.task.filter(e => subject.themes.includes(e.th)).length +
+    BANK.cmd.filter(e => subject.themes.includes(e.th)).length
+  ]));
   return `<header class="hero"><div class="brand"><span class="logo">$_</span> Linux Lab</div>
   <h1>Prépare tes examens Linux, Python et algorithmique</h1>
-  <p class="lead">Des sessions de 12 exercices tirés au hasard : des QCM, des tâches dans un terminal simulé ou un éditeur de code, et des commandes à donner. Chaque réponse est vérifiée automatiquement.</p></header>
+  <p class="lead">Choisis un sujet : Linux, Python ou Algorithmique. Chaque sujet a ses propres exercices et son éditeur, avec le même format de session.</p></header>
   <main class="wrap">
   <section class="card"><h2 class="h">Une session</h2>
    <div class="trio"><div class="tri qcm"><b>6</b><span>QCM</span></div><div class="tri task"><b>3</b><span>Tâches dans le terminal</span></div><div class="tri cmd"><b>3</b><span>Commandes à donner</span></div></div>
-   <h3 class="h3">Thèmes à réviser</h3>
-   <div class="chips" id="chips">${TKEYS.map((k, i) => `<button class="chip ${selThemes.includes(k) ? 'on' : ''}" data-th="${k}" aria-pressed="${selThemes.includes(k)}">${THEMES[k]}<small>${counts[i]}</small></button>`).join('')}</div>
+   <h3 class="h3">Choisis ton sujet</h3>
+   <div class="chips" id="chips">${Object.entries(SUBJECTS).map(([key, subject]) => {
+     const selected = selThemes.length === subject.themes.length && selThemes.every(th => subject.themes.includes(th));
+     return `<button class="chip ${selected ? 'on' : ''}" data-subject="${key}" aria-pressed="${selected}">${subject.label}<small>${counts[key]}</small></button>`;
+   }).join('')}</div>
    <button class="btn primary big" id="start" ${selThemes.length ? '' : 'disabled'}>Démarrer une session</button>
    <p class="muted small">${BANK.qcm.length} QCM · ${BANK.task.length} tâches · ${BANK.cmd.length} commandes en banque. Les exercices et leurs données changent à chaque session ; ceux déjà vus sont évités tant qu'il en reste de nouveaux.</p>
   </section>
@@ -93,7 +108,12 @@ function homeHTML() {
   </main>`;
 }
 function bindHome() {
-  $('#chips').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; const k = b.dataset.th; selThemes = selThemes.includes(k) ? selThemes.filter(x => x !== k) : [...selThemes, k]; render(); };
+  $('#chips').onclick = e => {
+    const button = e.target.closest('[data-subject]');
+    if (!button) return;
+    selThemes = [...SUBJECTS[button.dataset.subject].themes];
+    render();
+  };
   $('#start').onclick = () => { S = newSession(selThemes); quitArm = false; render(); };
 }
 const cur = () => S.items[S.idx];
