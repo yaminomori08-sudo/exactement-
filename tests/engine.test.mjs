@@ -11,7 +11,7 @@ function loadLab() {
   const context = { console };
   context.window = context;
   vm.createContext(context);
-  for (const file of ["engine.js", "bank.js", "bank-extra.js", "subjects-extra.js", "subjects-bank.js", "grading.js"]) {
+  for (const file of ["engine.js", "bank.js", "bank-extra.js", "subjects-extra.js", "subjects-bank.js", "algo-clean.js", "grading.js"]) {
     vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), context, { filename: file });
   }
   return context;
@@ -105,6 +105,18 @@ test("le calcul de note donne un pourcentage et une note sur 20", () => {
   assert.equal(computeGrade(12, 12).percent, "100.0");
   assert.equal(computeGrade(12, 12).note20, "20.0");
   assert.equal(computeGrade(0, 12).percent, "0.0");
+});
+
+test("le squelette Awalgo contient les declarations et Debut/Fin", () => {
+  const task = BANK.task.find(entry => entry.th === "algo").gen(rng(1));
+  assert.ok(task.starter.includes("Algorithme"));
+  assert.ok(task.starter.includes("Variable"));
+  assert.ok(task.starter.includes("Debut"));
+  assert.ok(task.starter.includes("Fin"));
+  const entry = BANK.cmd.find(item => item.th === "algo");
+  const item = Object.assign({ th: entry.th }, entry.gen(rng(1)));
+  const skeleton = `Algorithme Test\nVariable resultat : Entier\nDebut\n  ${item.ref}\nFin`;
+  assert.ok(evalCmd(item, skeleton).ok);
 });
 
 test("le shell simule les fichiers et les commandes Linux", () => {

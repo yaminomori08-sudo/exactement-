@@ -24,15 +24,15 @@ function bindSpecialKeys(input) {
 }
 function highlightCode(source, theme) {
   const pythonKeywords = new Set(['if', 'else', 'elif', 'for', 'while', 'in', 'def', 'return', 'import', 'from', 'as', 'and', 'or', 'not', 'true', 'false', 'none', 'break', 'continue', 'class', 'try', 'except', 'finally', 'with', 'lambda', 'pass', 'raise', 'yield', 'global', 'nonlocal', 'assert', 'del', 'is']);
-  const pseudoKeywords = new Set(['debut', 'fin', 'si', 'alors', 'sinon', 'pour', 'de', 'a', 'faire', 'afficher', 'tantque', 'retourner', 'fonction', 'procedure', 'variable', 'constante', 'lire', 'ecrire']);
+  const pseudoKeywords = new Set(['algorithme', 'variable', 'constante', 'debut', 'fin', 'si', 'alors', 'sinon', 'finsi', 'selon', 'que', 'vaut', 'finsq', 'tant', 'faire', 'fintq', 'pour', 'de', 'a', 'par', 'finpr', 'fonction', 'procedure', 'renvoie', 'lire', 'ecrire', 'entier', 'reel', 'caractere', 'texte', 'logique', 'tableau', 'mod', 'div', 'et', 'ou', 'non', 'vrai', 'faux']);
   const keywords = theme === 'python' ? pythonKeywords : pseudoKeywords;
-  const pattern = /(#[^\n]*|\/\/[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b\d+(?:\.\d+)?\b|[A-Za-z_][A-Za-z0-9_]*|<-|==|!=|<=|>=|[+\-*/%<>=&|!])/g;
+  const pattern = /(#[^\n]*|\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b\d+(?:\.\d+)?\b|[A-Za-z_][A-Za-z0-9_]*|<-|←|==|!=|<=|>=|≠|≤|≥|[+\-*/%<>=&|!])/g;
   let html = '', last = 0, match;
   while ((match = pattern.exec(source)) !== null) {
     html += esc(source.slice(last, match.index));
     const token = match[0];
     let className = '';
-    if (token.startsWith('#') || token.startsWith('//')) className = 'tok-comment';
+    if (token.startsWith('#') || token.startsWith('//') || token.startsWith('/*')) className = 'tok-comment';
     else if (token.startsWith('"') || token.startsWith("'")) className = 'tok-string';
     else if (/^\d/.test(token)) className = 'tok-number';
     else if (/^[A-Za-z_]/.test(token)) {

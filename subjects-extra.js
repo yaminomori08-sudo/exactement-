@@ -9,7 +9,7 @@ const T = (th, fn) => BANK.task.push({ th, gen: fn });
 const C = (th, fn) => BANK.cmd.push({ th, gen: fn });
 
 THEMES.python = 'Python';
-THEMES.algo = 'Algorithmique';
+THEMES.algo = 'Algorithmique (Awalgo)';
 
 Q('python', `Que fait print("Bonjour") ?`, `Affiche Bonjour à l’écran`, [`Crée un fichier Bonjour`, `Demande une saisie`, `Calcule une addition`], `print affiche une valeur dans la console Python.`);
 Q('python', `Quelle affectation de variable est correcte en Python ?`, `age = 20`, [`age = = 20`, `$age = 20`, `var age = 20`], `En Python, on écrit simplement nom = valeur sans $ ni mot-clé var.`);
@@ -176,12 +176,17 @@ const originalEvalCmd = G.Bank.evalCmd;
 const normalizeCode = value => String(value ?? '').trim().replace(/\s+/g, ' ');
 const canonicalCode = value => String(value ?? '').toLowerCase();
 G.Bank.canonicalCode = canonicalCode;
+const extractInstruction = value => {
+  const match = String(value ?? '').match(/Debut([\s\S]*)\bFin\b/i);
+  return match ? match[1] : value;
+};
 G.Bank.evalCmd = (exercise, line) => {
   if (exercise.th !== 'python' && exercise.th !== 'algo') return originalEvalCmd(exercise, line);
   const candidates = [exercise.ref, ...(exercise.alts || [])];
-  const exact = candidates.some(candidate => normalizeCode(candidate) === normalizeCode(line));
+  const sources = [line, extractInstruction(line)];
+  const exact = candidates.some(candidate => sources.some(source => normalizeCode(candidate) === normalizeCode(source)));
   if (exact) return { ok: true, out: exercise.output || '', warning: null, must: false, outOk: false, stOk: false };
-  const equivalent = candidates.some(candidate => canonicalCode(candidate) === canonicalCode(line));
+  const equivalent = candidates.some(candidate => sources.some(source => canonicalCode(candidate) === canonicalCode(source)));
   if (equivalent) return {
     ok: true,
     out: exercise.output || '',
