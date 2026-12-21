@@ -4,8 +4,9 @@ Application web d’entraînement pour un examen Linux, basée sur la version **
 
 ## Fonctionnalités
 
-- 200 gabarits d’exercices : 67 QCM, 67 tâches et 66 commandes, avec des données aléatoires.
-- Cinq thèmes : bureautique, administrateur, droits, scripts et commandes spéciales.
+- 224 gabarits d’exercices : 75 QCM, 75 tâches et 74 commandes, avec des données aléatoires.
+- Sept thèmes : bureautique, administrateur, droits, scripts, commandes spéciales, Python et algorithmique.
+- Des éditeurs de code dédiés pour Python et l’algorithmique.
 - Une session contient 6 QCM, 3 tâches et 3 commandes.
 - Un terminal Linux simulé avec fichiers, permissions, utilisateurs, processus, redirections, pipes et éditeur `nano`.
 - Correction automatique, indices, solutions, score sur 20 et historique local.

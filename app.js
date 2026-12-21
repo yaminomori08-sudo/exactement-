@@ -5,6 +5,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const TYPES = { qcm: { label: 'QCM', n: 6 }, task: { label: 'Tâche', n: 3 }, cmd: { label: 'Commande', n: 3 } };
 const TKEYS = Object.keys(THEMES);
+const isCodeTheme = th => th === 'python' || th === 'algo';
 let store = { seen: {}, hist: [] };
 try { const s = localStorage.getItem('linuxlab1'); if (s) store = Object.assign(store, JSON.parse(s)); } catch (e) { }
 const save = () => { try { localStorage.setItem('linuxlab1', JSON.stringify(store)); } catch (e) { } };
@@ -26,7 +27,13 @@ function newSession(themes) {
     chosen.forEach(x => {
       (store.seen[type] = store.seen[type] || []).push(x.i);
       const g = x.e.gen(R); const it = Object.assign({ type, th: x.e.th, id: type + x.i }, g, { st: { done: false, ok: false, revealed: false, tries: 0 } });
-      if (type === 'task') initTerm(it);
+      if (type === 'task' && !isCodeTheme(it.th)) initTerm(it);
+      else if (type === 'task') {
+        it.code = it.starter || '';
+        it.res = null;
+        it.hintOn = false;
+        it.confirmSol = false;
+      }
       items.push(it);
     });
   });
@@ -49,8 +56,8 @@ function homeHTML() {
   const h = store.hist || []; const avg = h.length ? (h.reduce((s, x) => s + x.s, 0) / h.length / 12 * 20).toFixed(1) : null; const best = h.length ? Math.max(...h.map(x => x.s)) : null;
   const counts = TKEYS.map(k => BANK.qcm.filter(e => e.th === k).length + BANK.task.filter(e => e.th === k).length + BANK.cmd.filter(e => e.th === k).length);
   return `<header class="hero"><div class="brand"><span class="logo">$_</span> Linux Lab</div>
-  <h1>Prépare ton examen de Linux</h1>
-  <p class="lead">Des sessions de 12 exercices tirés au hasard : des QCM, des tâches à réaliser dans un vrai terminal simulé, et des commandes à donner. Chaque réponse est vérifiée automatiquement.</p></header>
+  <h1>Prépare tes examens Linux, Python et algorithmique</h1>
+  <p class="lead">Des sessions de 12 exercices tirés au hasard : des QCM, des tâches dans un terminal simulé ou un éditeur de code, et des commandes à donner. Chaque réponse est vérifiée automatiquement.</p></header>
   <main class="wrap">
   <section class="card"><h2 class="h">Une session</h2>
    <div class="trio"><div class="tri qcm"><b>6</b><span>QCM</span></div><div class="tri task"><b>3</b><span>Tâches dans le terminal</span></div><div class="tri cmd"><b>3</b><span>Commandes à donner</span></div></div>
@@ -61,8 +68,8 @@ function homeHTML() {
   </section>
   <section class="card"><h2 class="h">Comment ça marche</h2><ul class="how">
    <li><b>QCM</b> : une seule bonne réponse, correction et explication immédiates.</li>
-   <li><b>Tâche</b> : réalisez la consigne dans le terminal (fichiers, droits, utilisateurs, scripts avec <code>nano</code>…), puis cliquez sur « Vérifier » : chaque point de la consigne est contrôlé.</li>
-   <li><b>Commande</b> : tapez la commande demandée ; elle est exécutée sur un état neuf et comparée au résultat attendu.</li>
+   <li><b>Tâche</b> : réalisez la consigne dans le terminal Linux ou l’éditeur de code Python/algorithmique, puis cliquez sur « Vérifier ».</li>
+   <li><b>Commande</b> : donne la commande ou le code demandé ; il est vérifié automatiquement.</li>
    <li>Une solution affichée = 0 point pour l'exercice. Note finale sur 12, convertie sur 20.</li></ul></section>
   ${h.length ? `<section class="card"><h2 class="h">Tes résultats</h2><div class="stats"><div><b>${h.length}</b><span>sessions</span></div><div><b>${avg}/20</b><span>moyenne</span></div><div><b>${best}/12</b><span>meilleur score</span></div></div></section>` : ''}
   </main>`;
@@ -81,7 +88,7 @@ function sessionHTML() {
   return `<div class="bar"><div class="brand sm"><span class="logo">$_</span> Linux Lab</div><div class="barr"><span class="muted small">${answered}/12 terminés</span><button class="btn ghost sm" id="quit">${quitArm ? 'Confirmer : quitter' : 'Quitter'}</button></div></div>
   <div class="pills">${pills()}</div>
   <main class="wrap"><div class="meta"><span class="tag ${it.type}">${TYPES[it.type].label} ${k}/${TYPES[it.type].n}</span><span class="tag th">${THEMES[it.th]}</span></div>
-  ${it.type === 'qcm' ? qcmHTML(it) : it.type === 'task' ? taskHTML(it) : cmdHTML(it)}
+  ${it.type === 'qcm' ? qcmHTML(it) : it.type === 'task' ? (isCodeTheme(it.th) ? codeTaskHTML(it) : taskHTML(it)) : (isCodeTheme(it.th) ? codeCmdHTML(it) : cmdHTML(it))}
   <div class="nav"><button class="btn" id="prev" ${S.idx === 0 ? 'disabled' : ''}>← Précédent</button>
    ${S.idx < 11 ? `<button class="btn ${it.st.done ? 'primary' : ''}" id="next">Suivant →</button>` : `<button class="btn primary" id="finish">Terminer la session</button>`}</div>
   ${S.idx < 11 ? `<div class="center"><button class="btn ghost sm" id="finish2">Terminer maintenant et voir la note</button></div>` : ''}
@@ -95,7 +102,9 @@ function bindSession() {
   if ($('#next')) $('#next').onclick = () => { S.idx++; render(); };
   const fin = () => { finish(); };
   if ($('#finish')) $('#finish').onclick = fin; if ($('#finish2')) $('#finish2').onclick = fin;
-  if (it.type === 'qcm') bindQcm(it); else if (it.type === 'task') bindTask(it); else bindCmd(it);
+  if (it.type === 'qcm') bindQcm(it);
+  else if (it.type === 'task') { if (isCodeTheme(it.th)) bindCodeTask(it); else bindTask(it); }
+  else { if (isCodeTheme(it.th)) bindCodeCmd(it); else bindCmd(it); }
 }
 function finish() {
   S.finished = true; const s = S.items.filter(x => x.st.ok).length; store.hist = [...(store.hist || []), { t: Date.now(), s }].slice(-30); save(); render();
@@ -220,6 +229,75 @@ function bindCmd(it) {
   $('#hint').onclick = () => { it.last = inp.value; it.hintOn = !it.hintOn; render(); };
   $('#clear').onclick = () => { it.out = null; it.verdict = null; it.last = ''; render(); $('#cin').focus(); };
   $('#sol').onclick = () => { it.last = inp.value; if (!it.confirmSol) { it.confirmSol = true; render(); } else { it.st.revealed = true; it.st.done = true; it.st.ok = false; it.confirmSol = false; render(); } };
+}
+
+function codeTaskHTML(it) {
+  return `<section class="card"><h2 class="q">${it.title}</h2><p class="stmt">${it.text}</p></section>
+  <section class="termwrap"><div class="termhead"><i></i><i></i><i></i><span>éditeur — ${THEMES[it.th]} · vous</span></div>
+   <div class="ed"><textarea id="code-input" spellcheck="false">${esc(it.code || '')}</textarea></div></section>
+  <div class="actions"><button class="btn primary" id="verify-code" ${it.st.done ? 'disabled' : ''}>Vérifier</button><button class="btn" id="hint-code">Indice</button><button class="btn" id="clear-code">Effacer</button><button class="btn" id="reset-code" ${it.st.done ? 'disabled' : ''}>Réinitialiser</button>
+   ${it.st.revealed ? '' : it.confirmSol ? '<button class="btn danger" id="sol-code">Confirmer : voir la solution (0 point)</button>' : '<button class="btn ghost" id="sol-code">Solution</button>'}</div>
+  ${it.hintOn ? `<div class="fb hint"><b>Indice :</b> ${it.hint}</div>` : ''}
+  <div id="res">${resHTML(it)}</div>${it.st.revealed ? solHTML(it) : ''}`;
+}
+function bindCodeTask(it) {
+  const input = $('#code-input');
+  input.oninput = () => { it.code = input.value; };
+  $('#verify-code').onclick = () => {
+    it.res = it.checkCode(it.code);
+    it.st.tries++;
+    if (it.res.every(([, ok]) => ok)) { it.st.done = true; it.st.ok = !it.st.revealed; }
+    render();
+  };
+  $('#hint-code').onclick = () => { it.hintOn = !it.hintOn; render(); };
+  $('#clear-code').onclick = () => { it.code = ''; input.value = ''; input.focus(); };
+  $('#reset-code').onclick = () => { it.code = it.starter || ''; it.res = null; render(); };
+  $('#sol-code').onclick = () => {
+    if (!it.confirmSol) { it.confirmSol = true; render(); }
+    else { it.st.revealed = true; it.st.done = true; it.st.ok = false; it.confirmSol = false; render(); }
+  };
+}
+function codeCmdHTML(it) {
+  return `<section class="card"><h2 class="q">Donnez le code</h2><p class="stmt">${it.text}</p></section>
+  <section class="termwrap"><div class="termhead"><i></i><i></i><i></i><span>éditeur — ${THEMES[it.th]} · vous</span></div>
+   <div class="ed"><textarea id="code-input" spellcheck="false">${esc(it.last || it.starter || '')}</textarea></div>
+   ${it.out != null ? `<div class="to">${esc(it.out || '(aucune sortie)')}</div>` : ''}</section>
+  <div class="actions"><button class="btn primary" id="run-code" ${it.st.done ? 'disabled' : ''}>Exécuter et vérifier</button><button class="btn" id="hint-code">Indice</button><button class="btn" id="clear-code">Effacer</button>
+   ${it.st.revealed ? '' : it.confirmSol ? '<button class="btn danger" id="sol-code">Confirmer : voir la solution (0 point)</button>' : '<button class="btn ghost" id="sol-code">Solution</button>'}</div>
+  ${it.hintOn ? `<div class="fb hint"><b>Indice :</b> ${it.hint}</div>` : ''}
+  ${it.verdict ? `<div class="fb ${it.verdict.ok ? 'good' : 'bad'}">${it.verdict.msg}</div>` : ''}
+  ${it.st.revealed || (it.st.done && !it.st.ok) ? `<div class="sol"><b>Solution</b><pre>${esc(it.ref)}</pre>${(it.alts || []).length ? `<div class="muted small">Variantes acceptées : ${(it.alts || []).slice(0, 4).map(a => `<code>${esc(a)}</code>`).join(' ')}</div>` : ''}</div>` : ''}`;
+}
+function bindCodeCmd(it) {
+  const input = $('#code-input');
+  input.oninput = () => { it.last = input.value; };
+  const go = () => {
+    const source = input.value;
+    if (!source.trim()) return;
+    it.last = source;
+    it.st.tries++;
+    const result = evalCmd(it, source);
+    it.out = result.out;
+    if (result.ok) {
+      it.st.done = true;
+      it.st.ok = !it.st.revealed;
+      it.verdict = { ok: true, msg: '<b>Correct !</b> Ton code correspond au résultat attendu.' };
+    } else {
+      it.verdict = { ok: false, msg: 'Code non reconnu. Relis la consigne et réessaie.' };
+    }
+    render();
+  };
+  input.onkeydown = event => {
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); go(); }
+  };
+  $('#run-code').onclick = go;
+  $('#hint-code').onclick = () => { it.last = input.value; it.hintOn = !it.hintOn; render(); };
+  $('#clear-code').onclick = () => { it.out = null; it.verdict = null; it.last = ''; render(); $('#code-input').focus(); };
+  $('#sol-code').onclick = () => {
+    it.last = input.value;
+    if (!it.confirmSol) { it.confirmSol = true; render(); }
+    else { it.st.revealed = true; it.st.done = true; it.st.ok = false; it.confirmSol = false; render(); }
+  };
 }
 
 /* ---------- résultats ---------- */

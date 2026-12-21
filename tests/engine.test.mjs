@@ -11,7 +11,7 @@ function loadLab() {
   const context = { console };
   context.window = context;
   vm.createContext(context);
-  for (const file of ["engine.js", "bank.js", "bank-extra.js"]) {
+  for (const file of ["engine.js", "bank.js", "bank-extra.js", "subjects-extra.js"]) {
     vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), context, { filename: file });
   }
   return context;
@@ -20,14 +20,14 @@ function loadLab() {
 const lab = loadLab();
 const { BANK, THEMES, rng, buildShell, ctx, evalCmd } = lab.Bank;
 
-test("la banque couvre les cinq thèmes avec 200 gabarits", () => {
-  assert.equal(BANK.qcm.length, 67);
-  assert.equal(BANK.task.length, 67);
-  assert.equal(BANK.cmd.length, 66);
-  assert.equal(BANK.qcm.length + BANK.task.length + BANK.cmd.length, 200);
+test("la banque couvre les sept thèmes avec 224 gabarits", () => {
+  assert.equal(BANK.qcm.length, 75);
+  assert.equal(BANK.task.length, 75);
+  assert.equal(BANK.cmd.length, 74);
+  assert.equal(BANK.qcm.length + BANK.task.length + BANK.cmd.length, 224);
   assert.equal(
     JSON.stringify(Object.keys(THEMES).sort()),
-    JSON.stringify(["admin", "bureautique", "droit", "script", "special"])
+    JSON.stringify(["admin", "algo", "bureautique", "droit", "python", "script", "special"])
   );
 });
 
@@ -48,7 +48,7 @@ test("toutes les commandes de référence et alternatives sont validées", () =>
   for (let seed = 1; seed <= 5; seed += 1) {
     const random = rng(seed * 7919);
     BANK.cmd.forEach((entry, index) => {
-      const item = entry.gen(random);
+      const item = Object.assign({ th: entry.th }, entry.gen(random));
       for (const command of [item.ref, ...(item.alts || [])]) {
         const result = evalCmd(item, command);
         assert.ok(result.ok, `Commande ${index}: ${command}\n${result.out}`);
@@ -62,6 +62,11 @@ test("toutes les solutions de tâches satisfont leurs contrôles", () => {
     const random = rng(seed * 7919);
     BANK.task.forEach((entry, index) => {
       const item = entry.gen(random);
+      if (entry.th === "python" || entry.th === "algo") {
+        const failed = item.checkCode(item.sol.join("\n")).filter(([, ok]) => !ok);
+        assert.equal(failed.length, 0, `Tâche ${index} (${item.title}): ${failed.map(([label]) => label).join(", ")}`);
+        return;
+      }
       const shell = buildShell(item.setup);
       shell.editor = () => {};
       if (item.solFiles) {
