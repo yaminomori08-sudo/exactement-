@@ -16,10 +16,10 @@ Q('python', `Quelle affectation de variable est correcte en Python ?`, `age = 20
 Q('python', `Quel caractère commence un commentaire en Python ?`, `#`, [`//`, `/*`, `--`], `Python utilise # pour les commentaires.`);
 Q('python', `Que renvoie len("Linux") ?`, `5`, [`4`, `6`, `Linux`], `len compte les caractères : Linux contient 5 lettres.`);
 
-Q('algo', `Quelle est la complexité d’une recherche linéaire ?`, `O(n)`, [`O(1)`, `O(log n)`, `O(n²)`], `Une recherche linéaire examine les éléments un par un dans le pire cas.`);
-Q('algo', `Quel prérequis est nécessaire pour une recherche dichotomique ?`, `Le tableau doit être trié`, [`Le tableau doit être vide`, `Le tableau doit contenir des doublons`, `Aucun prérequis`], `La recherche dichotomique divise l intervalle trié en deux à chaque étape.`);
-Q('algo', `Que fait le tri à bulles ?`, `Il compare et échange des éléments adjacents`, [`Il trie par insertion`, `Il utilise un arbre`, `Il compte les occurrences`], `Le tri à bulles parcourt le tableau en comparant les éléments voisins.`);
-Q('algo', `Que vaut la factorielle de 0 ?`, `1`, [`0`, `-1`, `Indefini`], `Par définition, 0! = 1.`);
+Q('algo', `Que signifie l’opérateur <- en pseudocode ?`, `Une affectation de variable`, [`Une comparaison`, `Une boucle`, `Un affichage`], `En pseudocode, x <- 5 signifie que x reçoit la valeur 5.`);
+Q('algo', `Que fait l’instruction AFFICHER x ?`, `Elle affiche la valeur de x`, [`Elle affecte x`, `Elle crée une variable`, `Elle termine l’algorithme`], `AFFICHER demande d’afficher une valeur à l’utilisateur.`);
+Q('algo', `Quel mot termine une structure SI ... ALORS ... SINON ?`, `FIN SI`, [`FIN POUR`, `FIN`, `STOP`], `Une structure conditionnelle se termine avec FIN SI.`);
+Q('algo', `Que fait POUR i DE 1 A n FAIRE ... FIN POUR ?`, `Répéter un traitement de 1 à n`, [`Créer une variable`, `Trier une liste`, `Afficher une erreur`], `POUR ... DE ... A ... FAIRE ... FIN POUR décrit une boucle.`);
 
 T('python', () => ({
   title: 'Premier script Python',
@@ -67,47 +67,51 @@ T('python', () => ({
 }));
 
 T('algo', () => ({
-  title: 'Somme d’une liste',
-  text: `Écris un algorithme ou un script Python qui affiche la somme des nombres [1, 2, 3].`,
-  starter: '# Ton algorithme ici\n',
-  sol: ['nombres = [1, 2, 3]\nprint(sum(nombres))'],
-  hint: `Tu peux utiliser sum ou une boucle for.`,
+  title: 'Somme d’une liste en pseudocode',
+  text: `Écris en pseudocode un algorithme qui affiche la somme des nombres [1, 2, 3].`,
+  starter: '// Ton pseudocode ici\n',
+  sol: ['DEBUT\nsomme <- 0\nPOUR i DE 1 A 3 FAIRE\n  somme <- somme + i\nFIN POUR\nAFFICHER somme\nFIN'],
+  hint: `Utilise DEBUT, POUR ... FAIRE, FIN POUR et AFFICHER.`,
   checkCode: source => [
-    ['un calcul de somme est présent', /(sum\s*\(|\bfor\b)/.test(source)],
-    ['le résultat est affiché', /print\s*\(/.test(source)]
+    ['le début et la fin sont présents', /DEBUT/.test(source) && /FIN/.test(source)],
+    ['une boucle est présente', /POUR/.test(source) && /FAIRE/.test(source)],
+    ['le résultat est affiché', /AFFICHER/.test(source)]
   ]
 }));
 T('algo', () => ({
-  title: 'Trouver le maximum',
-  text: `Écris un algorithme qui compare 3 et 7 puis affiche le maximum.`,
-  starter: '# Ton algorithme ici\n',
-  sol: ['a = 3\nb = 7\nif a > b:\n    print(a)\nelse:\n    print(b)'],
-  hint: `Compare les deux valeurs avec >.`,
+  title: 'Trouver le maximum en pseudocode',
+  text: `Écris en pseudocode un algorithme qui compare 3 et 7 puis affiche le maximum.`,
+  starter: '// Ton pseudocode ici\n',
+  sol: ['DEBUT\na <- 3\nb <- 7\nSI a > b ALORS\n  AFFICHER a\nSINON\n  AFFICHER b\nFIN SI\nFIN'],
+  hint: `Utilise SI ... ALORS ... SINON ... FIN SI et AFFICHER.`,
   checkCode: source => [
-    ['une comparaison est présente', />/.test(source)],
-    ['le maximum est affiché', /print\s*\(/.test(source)]
+    ['une condition est présente', /SI/.test(source) && /ALORS/.test(source)],
+    ['la comparaison est présente', />/.test(source)],
+    ['le maximum est affiché', /AFFICHER/.test(source)]
   ]
 }));
 T('algo', () => ({
-  title: 'Calculer une factorielle',
-  text: `Écris un algorithme qui calcule la factorielle de 5 et affiche le résultat.`,
-  starter: '# Ton algorithme ici\n',
-  sol: ['n = 5\nresultat = 1\nfor i in range(1, n + 1):\n    resultat = resultat * i\nprint(resultat)'],
-  hint: `Multiplie successivement les entiers de 1 à n avec *.`,
+  title: 'Calculer une factorielle en pseudocode',
+  text: `Écris en pseudocode un algorithme qui calcule la factorielle de 5 et affiche le résultat.`,
+  starter: '// Ton pseudocode ici\n',
+  sol: ['DEBUT\nn <- 5\nresultat <- 1\nPOUR i DE 1 A n FAIRE\n  resultat <- resultat * i\nFIN POUR\nAFFICHER resultat\nFIN'],
+  hint: `Utilise une boucle POUR et l’opérateur *.`,
   checkCode: source => [
+    ['une boucle est présente', /POUR/.test(source)],
     ['une multiplication est présente', /\*/.test(source)],
-    ['le résultat est affiché', /print\s*\(/.test(source)]
+    ['le résultat est affiché', /AFFICHER/.test(source)]
   ]
 }));
 T('algo', () => ({
-  title: 'Inverser une liste',
-  text: `Écris un algorithme qui inverse la liste [1, 2, 3] et affiche le résultat.`,
-  starter: '# Ton algorithme ici\n',
-  sol: ['nombres = [1, 2, 3]\nprint(nombres[::-1])'],
-  hint: `Utilise [::-1] ou .reverse().`,
+  title: 'Inverser une liste en pseudocode',
+  text: `Écris en pseudocode un algorithme qui inverse la liste [1, 2, 3] et affiche le résultat.`,
+  starter: '// Ton pseudocode ici\n',
+  sol: ['DEBUT\nliste <- [1, 2, 3]\ninverse <- []\nPOUR i DE 3 A 1 FAIRE\n  inverse <- inverse + [liste[i]]\nFIN POUR\nAFFICHER inverse\nFIN'],
+  hint: `Utilise une boucle POUR de 3 à 1 et AFFICHER.`,
   checkCode: source => [
-    ['une inversion est présente', /(\[\s*:\s*:\s*-1\s*\]|\.reverse\s*\()/.test(source)],
-    ['le résultat est affiché', /print\s*\(/.test(source)]
+    ['une boucle est présente', /POUR/.test(source)],
+    ['la liste inversée est construite', /inverse/i.test(source)],
+    ['le résultat est affiché', /AFFICHER/.test(source)]
   ]
 }));
 
@@ -141,31 +145,31 @@ C('python', () => ({
 }));
 
 C('algo', () => ({
-  text: `Écris une expression Python qui calcule la somme de [1, 2, 3].`,
-  ref: 'print(sum([1, 2, 3]))',
-  alts: ['print(sum([1,2,3]))'],
+  text: `Écris en pseudocode l’instruction qui affiche la somme de [1, 2, 3].`,
+  ref: 'AFFICHER somme([1, 2, 3])',
+  alts: ['AFFICHER somme([1,2,3])'],
   output: '6',
-  hint: `Utilise sum.`
+  hint: `Utilise AFFICHER et somme.`
 }));
 C('algo', () => ({
-  text: `Écris une expression Python qui affiche le maximum de 3 et 7.`,
-  ref: 'print(max(3, 7))',
-  alts: ['print(max(3,7))'],
+  text: `Écris en pseudocode l’instruction qui affiche le maximum de 3 et 7.`,
+  ref: 'AFFICHER maximum(3, 7)',
+  alts: ['AFFICHER maximum(3,7)'],
   output: '7',
-  hint: `Utilise max.`
+  hint: `Utilise AFFICHER et maximum.`
 }));
 C('algo', () => ({
-  text: `Écris une expression Python qui calcule 5! par multiplication.`,
-  ref: 'print(5 * 4 * 3 * 2 * 1)',
+  text: `Écris en pseudocode l’instruction qui calcule 5!.`,
+  ref: 'AFFICHER factorielle(5)',
   output: '120',
-  hint: `Multiplie les nombres de 5 à 1.`
+  hint: `Utilise AFFICHER et factorielle.`
 }));
 C('algo', () => ({
-  text: `Écris une expression Python qui inverse [1, 2, 3].`,
-  ref: 'print([1, 2, 3][::-1])',
-  alts: ['print([1,2,3][::-1])'],
+  text: `Écris en pseudocode l’instruction qui inverse [1, 2, 3].`,
+  ref: 'AFFICHER inverser([1, 2, 3])',
+  alts: ['AFFICHER inverser([1,2,3])'],
   output: '[3, 2, 1]',
-  hint: `Utilise la tranche [::-1].`
+  hint: `Utilise AFFICHER et inverser.`
 }));
 
 const originalEvalCmd = G.Bank.evalCmd;
