@@ -3,6 +3,24 @@
 const { BANK, THEMES, rng, buildShell, ctx, evalCmd } = window.Bank;
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const SPECIAL_KEYS = ['<', '>', '|', '/', '\\', '&', '$', '#', '*', '(', ')', '[', ']', '{', '}', ';', "'", '"', '`'];
+function specialKeysHTML() {
+  return `<div class="special-keys" aria-label="Signes spéciaux">${SPECIAL_KEYS.map(key => `<button type="button" class="btn sm special-key" data-key="${esc(key)}" aria-label="Insérer ${esc(key)}">${esc(key)}</button>`).join('')}</div>`;
+}
+function bindSpecialKeys(input) {
+  document.querySelectorAll('.special-key').forEach(button => {
+    button.onclick = () => {
+      const key = button.dataset.key;
+      const start = input.selectionStart ?? input.value.length;
+      const end = input.selectionEnd ?? input.value.length;
+      input.value = input.value.slice(0, start) + key + input.value.slice(end);
+      const position = start + key.length;
+      input.focus();
+      input.setSelectionRange(position, position);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+  });
+}
 const TYPES = { qcm: { label: 'QCM', n: 6 }, task: { label: 'Tâche', n: 3 }, cmd: { label: 'Commande', n: 3 } };
 const TKEYS = Object.keys(THEMES);
 const isCodeTheme = th => th === 'python' || th === 'algo';
@@ -140,6 +158,7 @@ function taskHTML(it) {
   return `<section class="card"><h2 class="q">${it.title}</h2><p class="stmt">${it.text}</p></section>
   <section class="termwrap"><div class="termhead"><i></i><i></i><i></i><span>terminal — ${esc(it.sh.user)}@linux · vous</span></div>
    <div class="term" id="term"><div id="tout">${termHTML(it)}</div><div class="tline"><span class="ps" id="ps1">${esc(ps1(it))}</span><input id="tin" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Ligne de commande"></div></div></section>
+  ${specialKeysHTML()}
   <div class="actions"><button class="btn primary" id="verify" ${it.st.done ? 'disabled' : ''}>Vérifier</button><button class="btn" id="hint">Indice</button><button class="btn" id="clear">Effacer</button><button class="btn" id="reset" ${it.st.done ? 'disabled' : ''}>Réinitialiser</button>
    ${it.st.revealed ? '' : it.confirmSol ? '<button class="btn danger" id="sol">Confirmer : voir la solution (0 point)</button>' : '<button class="btn ghost" id="sol">Solution</button>'}</div>
   ${it.hintOn ? `<div class="fb hint"><b>Indice :</b> ${it.hint}</div>` : ''}
@@ -164,6 +183,7 @@ function refreshTerm(it) {
 }
 function bindTask(it) {
   const inp = $('#tin'), term = $('#term'); term.scrollTop = term.scrollHeight;
+  bindSpecialKeys(inp);
   term.onclick = () => { if (!getSelection().toString()) inp.focus(); };
   inp.onkeydown = e => {
     if (e.key === 'Enter') { e.preventDefault(); const line = inp.value; inp.value = ''; runLine(it, line); refreshTerm(it); if (it.editing) render(); }
@@ -208,6 +228,7 @@ function cmdHTML(it) {
   <section class="termwrap"><div class="termhead"><i></i><i></i><i></i><span>terminal — etudiant@linux · vous · état neuf à chaque essai</span></div>
    <div class="term"><div class="tline"><span class="ps">etudiant@linux:~$</span><input id="cin" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send" value="${esc(it.last || '')}" ${it.st.done ? 'disabled' : ''} aria-label="Commande"></div>
    ${it.out != null ? `<div class="to">${esc(it.out || '(aucune sortie)')}</div>` : ''}</div></section>
+  ${specialKeysHTML()}
   <div class="actions"><button class="btn primary" id="run" ${it.st.done ? 'disabled' : ''}>Exécuter et vérifier</button><button class="btn" id="hint">Indice</button><button class="btn" id="clear">Effacer</button>
    ${it.st.revealed ? '' : it.confirmSol ? '<button class="btn danger" id="sol">Confirmer : voir la solution (0 point)</button>' : '<button class="btn ghost" id="sol">Solution</button>'}</div>
   ${it.hintOn ? `<div class="fb hint"><b>Indice :</b> ${it.hint}</div>` : ''}
@@ -225,6 +246,7 @@ function bindCmd(it) {
     render();
   };
   inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
+  bindSpecialKeys(inp);
   $('#run').onclick = go;
   $('#hint').onclick = () => { it.last = inp.value; it.hintOn = !it.hintOn; render(); };
   $('#clear').onclick = () => { it.out = null; it.verdict = null; it.last = ''; render(); $('#cin').focus(); };
@@ -235,6 +257,7 @@ function codeTaskHTML(it) {
   return `<section class="card"><h2 class="q">${it.title}</h2><p class="stmt">${it.text}</p></section>
   <section class="termwrap"><div class="termhead"><i></i><i></i><i></i><span>éditeur — ${THEMES[it.th]} · vous</span></div>
    <div class="ed"><textarea id="code-input" spellcheck="false">${esc(it.code || '')}</textarea></div></section>
+  ${specialKeysHTML()}
   <div class="actions"><button class="btn primary" id="verify-code" ${it.st.done ? 'disabled' : ''}>Vérifier</button><button class="btn" id="hint-code">Indice</button><button class="btn" id="clear-code">Effacer</button><button class="btn" id="reset-code" ${it.st.done ? 'disabled' : ''}>Réinitialiser</button>
    ${it.st.revealed ? '' : it.confirmSol ? '<button class="btn danger" id="sol-code">Confirmer : voir la solution (0 point)</button>' : '<button class="btn ghost" id="sol-code">Solution</button>'}</div>
   ${it.hintOn ? `<div class="fb hint"><b>Indice :</b> ${it.hint}</div>` : ''}
@@ -242,6 +265,7 @@ function codeTaskHTML(it) {
 }
 function bindCodeTask(it) {
   const input = $('#code-input');
+  bindSpecialKeys(input);
   input.oninput = () => { it.code = input.value; };
   $('#verify-code').onclick = () => {
     it.res = it.checkCode(it.code);
@@ -262,6 +286,7 @@ function codeCmdHTML(it) {
   <section class="termwrap"><div class="termhead"><i></i><i></i><i></i><span>éditeur — ${THEMES[it.th]} · vous</span></div>
    <div class="ed"><textarea id="code-input" spellcheck="false">${esc(it.last || it.starter || '')}</textarea></div>
    ${it.out != null ? `<div class="to">${esc(it.out || '(aucune sortie)')}</div>` : ''}</section>
+  ${specialKeysHTML()}
   <div class="actions"><button class="btn primary" id="run-code" ${it.st.done ? 'disabled' : ''}>Exécuter et vérifier</button><button class="btn" id="hint-code">Indice</button><button class="btn" id="clear-code">Effacer</button>
    ${it.st.revealed ? '' : it.confirmSol ? '<button class="btn danger" id="sol-code">Confirmer : voir la solution (0 point)</button>' : '<button class="btn ghost" id="sol-code">Solution</button>'}</div>
   ${it.hintOn ? `<div class="fb hint"><b>Indice :</b> ${it.hint}</div>` : ''}
@@ -270,6 +295,7 @@ function codeCmdHTML(it) {
 }
 function bindCodeCmd(it) {
   const input = $('#code-input');
+  bindSpecialKeys(input);
   input.oninput = () => { it.last = input.value; };
   const go = () => {
     const source = input.value;
