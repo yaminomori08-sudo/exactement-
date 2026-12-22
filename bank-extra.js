@@ -9,7 +9,7 @@ const Q = (th, q, good, bad, why) => BANK.qcm.push({ th, gen: R => {
 const T = (th, fn) => BANK.task.push({ th, gen: fn });
 const C = (th, fn) => BANK.cmd.push({ th, gen: fn });
 
-Q('bureautique', `Que fait ${code('stat')} ?`, 'Affiche des informations détaillées sur un fichier', ['Supprime le fichier', 'Change ses permissions', 'Crée un lien'], `${code('stat')} affiche notamment la taille, les permissions, le propriétaire et les dates.`);
+Q('bureautique', `Que fait ${code('stat')} ?`, 'Affiche des informations détaillées sur un fichier', ['Supprime le fichier', 'Change les permissions d’un fichier', 'Crée un lien'], `${code('stat')} affiche notamment la taille, les permissions, le propriétaire et les dates.`);
 Q('bureautique', `Que fait ${code('du -sh donnees')} ?`, 'Affiche la taille totale du dossier de façon lisible', ['Affiche le contenu du dossier', 'Supprime le dossier', 'Change les permissions'], `${code('du -sh')} donne un total lisible pour le dossier.`);
 Q('bureautique', `Que recherche ${code('find . -empty')} ?`, 'Les fichiers et dossiers vides', ['Les fichiers cachés', 'Les fichiers PDF', 'Les processus en cours'], `${code('find . -empty')} sélectionne les entrées vides.`);
 Q('bureautique', `Que fait l’option ${code('ls -F')} ?`, 'Ajoute un indicateur de type aux noms', ['Affiche les droits détaillés', 'Trie par taille', 'Affiche les fichiers cachés uniquement'], `${code('ls -F')} ajoute notamment ${code('/')} pour les dossiers et ${code('*')} pour les exécutables.`);
@@ -19,7 +19,7 @@ Q('admin', `Que fait ${code('journalctl -u ssh')} ?`, 'Affiche les journaux du s
 Q('admin', `Que fait ${code('ss -tulpn')} ?`, 'Affiche les sockets en écoute et les processus associés', ['Affiche les utilisateurs connectés', 'Supprime les ports ouverts', 'Affiche l’espace disque'], `${code('ss -tulpn')} liste les sockets TCP/UDP avec les processus.`);
 Q('admin', `Que fait ${code('crontab -l')} ?`, 'Affiche les tâches planifiées de l’utilisateur', ['Crée une tâche planifiée', 'Supprime le cron', 'Affiche les processus'], `${code('crontab -l')} liste le crontab de l’utilisateur courant.`);
 
-Q('droit', `Que signifie ${code('chmod 640')} ?`, 'rw-r-----', ['rw-r--r--', 'rwxr-x---', 'rw-------'], `6 = rw- pour le propriétaire, 4 = r-- pour le groupe et les autres, 0 = aucun droit.`);
+Q('droit', `Que signifie ${code('chmod 640')} ?`, 'rw-r-----', ['rw-r--r--', 'rwxr-x---', 'rw-------'], `6 = rw- pour le propriétaire, 4 = r-- pour le groupe, 0 = aucun droit pour les autres.`);
 Q('droit', `Que fait ${code('chmod -R 755 site')} ?`, 'Applique 755 récursivement au dossier et à son contenu', ['Applique 755 uniquement au dossier', 'Supprime le dossier', 'Change le propriétaire'], `L’option ${code('-R')} applique la commande récursivement.`);
 Q('droit', `Que règle ${code('umask 027')} ?`, 'Le masque de création des fichiers et dossiers', ['Les permissions d’un fichier existant', 'Le propriétaire courant', 'Le shell par défaut'], `${code('umask')} définit les droits retirés lors de la création.`);
 
@@ -28,7 +28,7 @@ Q('script', `Que fait ${code('for f in *.txt; do … done')} ?`, 'Parcourt les f
 Q('script', `Que fait ${code('export NOM=Alice')} ?`, 'Exporte la variable NOM dans l’environnement', ['Crée un fichier NOM', 'Affiche la date', 'Supprime la variable'], `${code('export')} rend la variable disponible pour les processus enfants.`);
 
 Q('special', `Que fait ${code('2>&1')} ?`, 'Redirige stderr vers stdout', ['Redirige stdout vers stderr', 'Supprime les erreurs', 'Lance la commande en arrière-plan'], `${code('2>&1')} copie le descripteur d’erreur vers la sortie standard.`);
-Q('special', `Que fait ${code('sort -u')} ?`, 'Trie et supprime les doublons', ['Trie numériquement seulement', 'Inverse l’ordre sans trier', 'Compte les lignes'], `${code('sort -u')} produit une liste triée sans lignes duplicates.`);
+Q('special', `Que fait ${code('sort -u')} ?`, 'Trie et supprime les doublons', ['Trie numériquement seulement', 'Inverse l’ordre sans trier', 'Compte les lignes'], `${code('sort -u')} produit une liste triée sans lignes en double.`);
 Q('special', `Que fait ${code('grep -c erreur log.txt')} ?`, 'Compte les lignes contenant erreur', ['Affiche les lignes sans erreur', 'Supprime les lignes avec erreur', 'Trie les erreurs'], `${code('grep -c')} affiche le nombre de lignes correspondantes.`);
 
 T('bureautique', () => ({
@@ -301,7 +301,7 @@ C('script', () => ({
   text: `Exécutez ${code('salut.sh')} avec Bash sans modifier ses droits.`,
   setup: { files: { 'salut.sh': 'echo "Salut"\n' } },
   ref: 'bash salut.sh',
-  alts: ['sh salut.sh'],
+  alts: ['sh salut.sh', 'bash ./salut.sh', 'sh ./salut.sh'],
   hint: `${code('bash salut.sh')}.`
 }));
 

@@ -159,7 +159,7 @@ Document de relecture humaine pour l’application **Linux Lab**.
 
 **Bonne réponse :** ` Le répertoire personnel de l'utilisateur ` (choix 2).
 
-**Explication :** ~ est un raccourci vers le home (ex. /home/etudiant). La racine est /, le parent est ...
+**Explication :** ~ est un raccourci vers le home (ex. /home/etudiant). La racine est `/`, le dossier parent est `..`.
 
 *Source : `bank.js`.*
 
@@ -203,7 +203,7 @@ Document de relecture humaine pour l’application **Linux Lab**.
 
 **Choix :**
 
-1. Change ses permissions
+1. Change les permissions d’un fichier
 2. ✅ Affiche des informations détaillées sur un fichier
 3. Crée un lien
 4. Supprime le fichier
@@ -1372,6 +1372,8 @@ sudo usermod -aG rh bob
 
 **Indice :** groupadd puis usermod -aG groupe utilisateur.
 
+**Prérequis à vérifier (absent de l’export) :** l’utilisateur `bob` et le groupe `staff` doivent exister, avec `bob` membre de `staff`.
+
 *Source : `bank.js`.*
 
 #### 58. Changer de propriétaire
@@ -1557,6 +1559,8 @@ sudo chmod 770 /srv/echange
 
 **Indice :** Trois commandes : mkdir, chgrp, chmod, toutes avec sudo.
 
+**Prérequis à vérifier (absent de l’export) :** le groupe `devs` doit exister.
+
 *Source : `bank.js`.*
 
 #### 66. Créer un utilisateur et son groupe
@@ -1614,6 +1618,8 @@ sudo tail -n 2 /var/log/syslog > /tmp/derniers.txt
 - [x] deux lignes sont enregistrées
 
 **Indice :** sudo tail -n 2 fichier > sortie.
+
+**Prérequis à vérifier (absent de l’export) :** `/var/log/syslog` doit exister et contenir au moins 2 lignes.
 
 *Source : `bank-extra.js`.*
 
@@ -1686,6 +1692,8 @@ sudo usermod -aG compta alice
 - ` sudo usermod -G compta -a alice `
 
 **Indice :** usermod -aG groupe utilisateur
+
+**Prérequis à vérifier (absent de l’export) :** l’utilisateur `alice` et le groupe `compta` doivent exister.
 
 *Source : `bank.js`.*
 
@@ -1770,6 +1778,8 @@ sudo tail -n 3 /var/log/syslog
 - ` sudo tail -3 /var/log/syslog `
 
 **Indice :** Le fichier n'est lisible que par root.
+
+**Prérequis à vérifier (absent de l’export) :** `/var/log/syslog` doit exister, contenir au moins 3 lignes et n’être lisible que par root.
 
 *Source : `bank.js`.*
 
@@ -2056,7 +2066,7 @@ df -h
 
 **Bonne réponse :** ` rw-r----- ` (choix 3).
 
-**Explication :** 6 = rw- pour le propriétaire, 4 = r-- pour le groupe et les autres, 0 = aucun droit.
+**Explication :** 6 = rw- pour le propriétaire, 4 = r-- pour le groupe, 0 = aucun droit pour les autres.
 
 *Source : `bank-extra.js`.*
 
@@ -2200,7 +2210,7 @@ chmod go-w donnees.txt
 
 #### 98. Lecture pour tous
 
-**Énoncé :** Les fichiers du dossier partage (et de ses sous-dossiers) sont illisibles pour les autres (640 / 750). Ajoutez la lecture (r) pour les « autres » sur tout le contenu du dossier partage en une seule commande.
+**Énoncé :** Les fichiers du dossier partage (et de ses sous-dossiers) sont illisibles pour les autres (mode 640 ; les dossiers sont en 755). Ajoutez la lecture (r) pour les « autres » sur tout le contenu du dossier partage en une seule commande.
 
 **Solution de référence :**
 
@@ -2214,6 +2224,10 @@ chmod -R o+r partage
 - [x] b.txt lisible par les autres
 - [x] sous/c.txt lisible par les autres
 - [x] aucun autre droit n'a été modifié (a.txt = 644)
+
+**Variantes acceptées :**
+
+- ` chmod -R o+rX partage `
 
 **Indice :** Option récursive -R et mode o+r.
 
@@ -2259,6 +2273,8 @@ sudo chown alice devoir.txt
 
 **Indice :** sudo chown alice fichier
 
+**Prérequis à vérifier (absent de l’export) :** l’utilisateur `alice` doit exister.
+
 *Source : `bank.js`.*
 
 <details>
@@ -2290,6 +2306,8 @@ sudo chgrp devs specs.txt
 - [x] le propriétaire est toujours etudiant
 
 **Indice :** chgrp (ou chown :groupe).
+
+**Prérequis à vérifier (absent de l’export) :** le groupe `devs` doit exister.
 
 *Source : `bank.js`.*
 
@@ -2323,6 +2341,8 @@ sudo chown bob:devs compte-rendu.txt
 - [x] une seule commande chown a été utilisée avec user:groupe
 
 **Indice :** Syntaxe chown utilisateur:groupe fichier.
+
+**Prérequis à vérifier (absent de l’export) :** l’utilisateur `bob` et le groupe `devs` doivent exister.
 
 *Source : `bank.js`.*
 
@@ -2515,6 +2535,8 @@ sudo chgrp devs projet.txt
 
 **Indice :** sudo chgrp groupe fichier.
 
+**Prérequis à vérifier (absent de l’export) :** le groupe `devs` doit exister.
+
 *Source : `bank-extra.js`.*
 
 <details>
@@ -2589,7 +2611,6 @@ chmod 777 script.sh
 - ` chmod a+rwx script.sh `
 - ` chmod ugo+rwx script.sh `
 - ` chmod a=rwx script.sh `
-- ` chmod +rwx script.sh `
 
 **Indice :** En octal : 7 pour chaque catégorie.
 
@@ -2660,6 +2681,7 @@ chmod +x run.sh
 - ` chmod a+x run.sh `
 - ` chmod 755 run.sh `
 - ` chmod ugo+x run.sh `
+- ` chmod u+x run.sh `
 
 **Indice :** chmod +x
 
@@ -2683,7 +2705,7 @@ chmod +x run.sh
 
 #### 112. Commande
 
-**Énoncé :** Donnez au fichier budget.txt les droits rw-r----- sous forme octale.
+**Énoncé :** Donnez au fichier budget.txt les droits rw-r-----.
 
 **Commande de référence :**
 
@@ -2725,11 +2747,9 @@ chmod 640 budget.txt
 sudo chown bob projet.txt
 ```
 
-**Variantes acceptées :**
-
-- ` sudo chown bob: projet.txt `
-
 **Indice :** sudo chown
+
+**Prérequis à vérifier (absent de l’export) :** l’utilisateur `bob` doit exister.
 
 *Source : `bank.js`.*
 
@@ -3793,13 +3813,6 @@ echo $ville
 ./hello.sh
 ```
 
-**Variantes acceptées :**
-
-- ` bash hello.sh `
-- ` sh hello.sh `
-- ` bash ./hello.sh `
-- ` ./hello.sh `
-
 **Indice :** ./hello.sh
 
 *Source : `bank.js`.*
@@ -3888,10 +3901,8 @@ for i in 1 2 3 4 5; do echo $i; done
 **Variantes acceptées :**
 
 - ` for i in $(seq 1 5); do echo $i; done `
-- ` seq 1 5 `
 - ` for i in {1..5}; do echo $i; done `
 - ` for i in $(seq 5); do echo $i; done `
-- ` seq 5 `
 
 **Indice :** for i in 1 2 3; do …; done
 
@@ -3997,8 +4008,6 @@ echo Bonjour $USER
 **Variantes acceptées :**
 
 - ` echo "Bonjour $USER" `
-- ` echo "Bonjour $(whoami)" `
-- ` echo Bonjour $(whoami) `
 - ` echo "Bonjour ${USER}" `
 - ` echo Bonjour $LOGNAME `
 
@@ -4070,6 +4079,8 @@ bash salut.sh
 **Variantes acceptées :**
 
 - ` sh salut.sh `
+- ` bash ./salut.sh `
+- ` sh ./salut.sh `
 
 **Indice :** bash salut.sh.
 
@@ -4120,7 +4131,7 @@ bash salut.sh
 3. > ajoute à la fin, >> écrase
 4. >> lit un fichier, > l'écrit
 
-**Bonne réponse :** ` <code>&gt;</code> écrase le fichier, <code>&gt;&gt;</code> ajoute à la fin ` (choix 1).
+**Bonne réponse :** ` > écrase le fichier, >> ajoute à la fin ` (choix 1).
 
 **Explication :** > tronque (écrase) le fichier ; >> conserve le contenu et ajoute.
 
@@ -4183,7 +4194,7 @@ bash salut.sh
 
 **Choix :**
 
-1. Les 1 premières lignes du fichier
+1. La première ligne du fichier
 2. ✅ Le premier champ de chaque ligne (les noms de login)
 3. Le champ numéro 1 après le dernier :
 4. Le premier caractère de chaque ligne
@@ -4254,7 +4265,7 @@ bash salut.sh
 1. cmd2 s'exécute toujours après cmd1
 2. cmd1 et cmd2 s'exécutent en parallèle
 3. ✅ cmd2 ne s'exécute que si cmd1 a réussi
-4. cmd2 s'exécute que si cmd1 a échoué
+4. cmd2 ne s'exécute que si cmd1 a échoué
 
 **Bonne réponse :** ` cmd2 ne s'exécute que si cmd1 a réussi ` (choix 3).
 
@@ -4292,7 +4303,7 @@ bash salut.sh
 
 **Bonne réponse :** ` Trie et supprime les doublons ` (choix 1).
 
-**Explication :** sort -u produit une liste triée sans lignes duplicates.
+**Explication :** sort -u produit une liste triée sans lignes en double.
 
 *Source : `bank-extra.js`.*
 
@@ -5125,7 +5136,7 @@ sleep 60 &
 
 **Bonne réponse :** ` Affiche Bonjour à l’écran ` (choix 4).
 
-**Explication :** print affiche une valeur dans la console Python.
+**Explication :** print affiche la valeur entre parenthèses dans la console.
 
 *Source : `subjects-extra.js`.*
 
@@ -5193,9 +5204,9 @@ sleep 60 &
 
 **Bonne réponse :** ` Affiche Hello ` (choix 1).
 
-**Explication :** Bonne réponse : Affiche Hello.
+**Explication :** print écrit le texte Hello à l’écran.
 
-*Source : `subjects-extra.js`.*
+*Source : `subjects-bank.js`.*
 
 #### 206. QCM
 
@@ -5210,9 +5221,9 @@ sleep 60 &
 
 **Bonne réponse :** ` Demande une saisie ` (choix 4).
 
-**Explication :** Bonne réponse : Demande une saisie.
+**Explication :** input affiche le message « Nom : », attend une saisie et la renvoie sous forme de texte (str).
 
-*Source : `subjects-extra.js`.*
+*Source : `subjects-bank.js`.*
 
 #### 207. QCM
 
@@ -5227,13 +5238,13 @@ sleep 60 &
 
 **Bonne réponse :** ` 3 ` (choix 3).
 
-**Explication :** Bonne réponse : 3.
+**Explication :** len renvoie le nombre de caractères : a, b, c, soit 3.
 
-*Source : `subjects-extra.js`.*
+*Source : `subjects-bank.js`.*
 
 #### 208. QCM
 
-**Énoncé :** Que fait "abc".upper() ?
+**Énoncé :** Que renvoie "abc".upper() ?
 
 **Choix :**
 
@@ -5244,13 +5255,13 @@ sleep 60 &
 
 **Bonne réponse :** ` ABC ` (choix 1).
 
-**Explication :** Bonne réponse : ABC.
+**Explication :** upper() renvoie une copie de la chaîne en majuscules.
 
-*Source : `subjects-extra.js`.*
+*Source : `subjects-bank.js`.*
 
 #### 209. QCM
 
-**Énoncé :** Que fait "ABC".lower() ?
+**Énoncé :** Que renvoie "ABC".lower() ?
 
 **Choix :**
 
@@ -5261,13 +5272,13 @@ sleep 60 &
 
 **Bonne réponse :** ` abc ` (choix 1).
 
-**Explication :** Bonne réponse : abc.
+**Explication :** lower() renvoie une copie de la chaîne en minuscules.
 
 *Source : `subjects-bank.js`.*
 
 #### 210. QCM
 
-**Énoncé :** Que fait "a,b".split(",") ?
+**Énoncé :** Que renvoie "a,b".split(",") ?
 
 **Choix :**
 
@@ -5278,13 +5289,13 @@ sleep 60 &
 
 **Bonne réponse :** ` ["a", "b"] ` (choix 2).
 
-**Explication :** Bonne réponse : ["a", "b"].
+**Explication :** split(",") découpe la chaîne à chaque virgule et renvoie une liste.
 
 *Source : `subjects-bank.js`.*
 
 #### 211. QCM
 
-**Énoncé :** Que fait ",".join(["a", "b"]) ?
+**Énoncé :** Que renvoie ",".join(["a", "b"]) ?
 
 **Choix :**
 
@@ -5295,13 +5306,13 @@ sleep 60 &
 
 **Bonne réponse :** ` a,b ` (choix 3).
 
-**Explication :** Bonne réponse : a,b.
+**Explication :** join réunit les éléments de la liste en intercalant la chaîne « , ».
 
 *Source : `subjects-bank.js`.*
 
 #### 212. QCM
 
-**Énoncé :** Que fait "a-b".replace("-", "_") ?
+**Énoncé :** Que renvoie "a-b".replace("-", "_") ?
 
 **Choix :**
 
@@ -5312,24 +5323,24 @@ sleep 60 &
 
 **Bonne réponse :** ` a_b ` (choix 1).
 
-**Explication :** Bonne réponse : a_b.
+**Explication :** replace("-", "_") renvoie une copie où chaque - est remplacé par _.
 
 *Source : `subjects-bank.js`.*
 
 #### 213. QCM
 
-**Énoncé :** Que fait " abc ".strip() ?
+**Énoncé :** Que renvoie " abc ".strip() ?
 
 **Choix :**
 
-1.  abc
-2. ✅ abc
-3. abc
-4.  abc
+1. `" abc"`
+2. ✅ `"abc"`
+3. `"abc "`
+4. `" abc "`
 
-**Bonne réponse :** ` abc ` (choix 2).
+**Bonne réponse :** `"abc"` (choix 2).
 
-**Explication :** Bonne réponse : abc.
+**Explication :** strip() retire les espaces au début et à la fin de la chaîne.
 
 *Source : `subjects-bank.js`.*
 
@@ -5346,7 +5357,7 @@ sleep 60 &
 
 **Bonne réponse :** ` int ` (choix 2).
 
-**Explication :** Bonne réponse : int.
+**Explication :** 5 est un nombre entier : son type est int (affiché <class 'int'>).
 
 *Source : `subjects-bank.js`.*
 
@@ -5363,13 +5374,13 @@ sleep 60 &
 
 **Bonne réponse :** ` str ` (choix 1).
 
-**Explication :** Bonne réponse : str.
+**Explication :** Entre guillemets, "5" est une chaîne de caractères : type str.
 
 *Source : `subjects-bank.js`.*
 
 #### 216. QCM
 
-**Énoncé :** Que fait [1, 2, 3][-1] ?
+**Énoncé :** Que renvoie [1, 2, 3][-1] ?
 
 **Choix :**
 
@@ -5380,13 +5391,13 @@ sleep 60 &
 
 **Bonne réponse :** ` 3 ` (choix 4).
 
-**Explication :** Bonne réponse : 3.
+**Explication :** L’indice -1 désigne le dernier élément de la liste, ici 3.
 
 *Source : `subjects-bank.js`.*
 
 #### 217. QCM
 
-**Énoncé :** Que fait [1, 2, 3][0] ?
+**Énoncé :** Que renvoie [1, 2, 3][0] ?
 
 **Choix :**
 
@@ -5397,13 +5408,13 @@ sleep 60 &
 
 **Bonne réponse :** ` 1 ` (choix 1).
 
-**Explication :** Bonne réponse : 1.
+**Explication :** Les indices commencent à 0 : l’élément d’indice 0 est 1.
 
 *Source : `subjects-bank.js`.*
 
 #### 218. QCM
 
-**Énoncé :** Que fait len([1, 2, 3]) ?
+**Énoncé :** Que renvoie len([1, 2, 3]) ?
 
 **Choix :**
 
@@ -5414,13 +5425,13 @@ sleep 60 &
 
 **Bonne réponse :** ` 3 ` (choix 1).
 
-**Explication :** Bonne réponse : 3.
+**Explication :** len renvoie le nombre d’éléments de la liste : 3.
 
 *Source : `subjects-bank.js`.*
 
 #### 219. QCM
 
-**Énoncé :** Que fait list("abc") ?
+**Énoncé :** Que renvoie list("abc") ?
 
 **Choix :**
 
@@ -5431,13 +5442,13 @@ sleep 60 &
 
 **Bonne réponse :** ` ['a', 'b', 'c'] ` (choix 2).
 
-**Explication :** Bonne réponse : ['a', 'b', 'c'].
+**Explication :** list() construit une liste avec chaque caractère de la chaîne.
 
 *Source : `subjects-bank.js`.*
 
 #### 220. QCM
 
-**Énoncé :** Que fait bool(0) ?
+**Énoncé :** Que renvoie bool(0) ?
 
 **Choix :**
 
@@ -5448,7 +5459,7 @@ sleep 60 &
 
 **Bonne réponse :** ` False ` (choix 1).
 
-**Explication :** Bonne réponse : False.
+**Explication :** 0 est considéré comme faux : bool(0) vaut False.
 
 *Source : `subjects-bank.js`.*
 
@@ -5539,7 +5550,7 @@ print(texte[::-1])
 
 #### 225. Afficher Hello avec print
 
-**Énoncé :** Afficher Hello avec print
+**Énoncé :** Écris un script Python qui affiche Hello avec print.
 
 **Solution de référence :**
 
@@ -5549,16 +5560,16 @@ print("Hello")
 
 **Contrôles validés par la solution :**
 
-- [x] critère 1
-- [x] critère 2
+- [x] print est utilisé
+- [x] Hello est affiché
 
-**Indice :** Vérifie les mots-clés et la structure demandés.
+**Indice :** Mets le texte entre guillemets dans print().
 
-*Source : `subjects-extra.js`.*
+*Source : `subjects-bank.js`.*
 
 #### 226. Additionner 2 et 5
 
-**Énoncé :** Additionner 2 et 5
+**Énoncé :** Écris un script Python qui additionne 2 et 5 puis affiche le résultat.
 
 **Solution de référence :**
 
@@ -5570,16 +5581,16 @@ print(a + b)
 
 **Contrôles validés par la solution :**
 
-- [x] critère 1
-- [x] critère 2
+- [x] une addition est présente
+- [x] 7 est affiché
 
-**Indice :** Vérifie les mots-clés et la structure demandés.
+**Indice :** Utilise l’opérateur + dans print().
 
-*Source : `subjects-extra.js`.*
+*Source : `subjects-bank.js`.*
 
 #### 227. Multiplier 4 par 5
 
-**Énoncé :** Multiplier 4 par 5
+**Énoncé :** Écris un script Python qui multiplie 4 par 5 et affiche le résultat.
 
 **Solution de référence :**
 
@@ -5589,16 +5600,16 @@ print(4 * 5)
 
 **Contrôles validés par la solution :**
 
-- [x] critère 1
-- [x] critère 2
+- [x] une multiplication est présente
+- [x] 20 est affiché
 
-**Indice :** Vérifie les mots-clés et la structure demandés.
+**Indice :** La multiplication s’écrit avec *.
 
-*Source : `subjects-extra.js`.*
+*Source : `subjects-bank.js`.*
 
 #### 228. Afficher la longueur de Linux
 
-**Énoncé :** Afficher la longueur de Linux
+**Énoncé :** Écris un script Python qui affiche la longueur de la chaîne Linux.
 
 **Solution de référence :**
 
@@ -5608,16 +5619,16 @@ print(len("Linux"))
 
 **Contrôles validés par la solution :**
 
-- [x] critère 1
-- [x] critère 2
+- [x] len est utilisé
+- [x] 5 est affiché
 
-**Indice :** Vérifie les mots-clés et la structure demandés.
+**Indice :** Utilise len("Linux").
 
-*Source : `subjects-extra.js`.*
+*Source : `subjects-bank.js`.*
 
 #### 229. Mettre abc en majuscules
 
-**Énoncé :** Mettre abc en majuscules
+**Énoncé :** Écris un script Python qui affiche abc en majuscules.
 
 **Solution de référence :**
 
@@ -5627,16 +5638,16 @@ print("abc".upper())
 
 **Contrôles validés par la solution :**
 
-- [x] critère 1
-- [x] critère 2
+- [x] upper() est utilisé
+- [x] ABC est affiché
 
-**Indice :** Vérifie les mots-clés et la structure demandés.
+**Indice :** Les chaînes ont une méthode upper().
 
 *Source : `subjects-bank.js`.*
 
 #### 230. Mettre ABC en minuscules
 
-**Énoncé :** Mettre ABC en minuscules
+**Énoncé :** Écris un script Python qui affiche ABC en minuscules.
 
 **Solution de référence :**
 
@@ -5646,16 +5657,16 @@ print("ABC".lower())
 
 **Contrôles validés par la solution :**
 
-- [x] critère 1
-- [x] critère 2
+- [x] lower() est utilisé
+- [x] abc est affiché
 
-**Indice :** Vérifie les mots-clés et la structure demandés.
+**Indice :** Les chaînes ont une méthode lower().
 
 *Source : `subjects-bank.js`.*
 
 #### 231. Séparer a,b en deux éléments
 
-**Énoncé :** Séparer a,b en deux éléments
+**Énoncé :** Écris un script Python qui sépare la chaîne a,b en deux éléments et affiche la liste.
 
 **Solution de référence :**
 
@@ -5665,16 +5676,16 @@ print("a,b".split(","))
 
 **Contrôles validés par la solution :**
 
-- [x] critère 1
-- [x] critère 2
+- [x] split est utilisé
+- [x] ['a', 'b'] est affiché
 
-**Indice :** Vérifie les mots-clés et la structure demandés.
+**Indice :** Utilise split(",").
 
 *Source : `subjects-bank.js`.*
 
 #### 232. Joindre a et b avec une virgule
 
-**Énoncé :** Joindre a et b avec une virgule
+**Énoncé :** Écris un script Python qui joint a et b avec une virgule et affiche le résultat.
 
 **Solution de référence :**
 
@@ -5684,16 +5695,16 @@ print(",".join(["a", "b"]))
 
 **Contrôles validés par la solution :**
 
-- [x] critère 1
-- [x] critère 2
+- [x] join est utilisé
+- [x] a,b est affiché
 
-**Indice :** Vérifie les mots-clés et la structure demandés.
+**Indice :** La syntaxe est séparateur.join(liste).
 
 *Source : `subjects-bank.js`.*
 
 #### 233. Remplacer - par _ dans a-b
 
-**Énoncé :** Remplacer - par _ dans a-b
+**Énoncé :** Écris un script Python qui remplace - par _ dans a-b et affiche le résultat.
 
 **Solution de référence :**
 
@@ -5703,16 +5714,16 @@ print("a-b".replace("-", "_"))
 
 **Contrôles validés par la solution :**
 
-- [x] critère 1
-- [x] critère 2
+- [x] replace est utilisé
+- [x] a_b est affiché
 
-**Indice :** Vérifie les mots-clés et la structure demandés.
+**Indice :** Utilise replace(ancien, nouveau).
 
 *Source : `subjects-bank.js`.*
 
 #### 234. Inverser la chaîne abc
 
-**Énoncé :** Inverser la chaîne abc
+**Énoncé :** Écris un script Python qui affiche la chaîne abc à l’envers.
 
 **Solution de référence :**
 
@@ -5722,16 +5733,16 @@ print("abc"[::-1])
 
 **Contrôles validés par la solution :**
 
-- [x] critère 1
-- [x] critère 2
+- [x] la tranche inversée est utilisée
+- [x] cba est affiché
 
-**Indice :** Vérifie les mots-clés et la structure demandés.
+**Indice :** Utilise la tranche [::-1].
 
 *Source : `subjects-bank.js`.*
 
 #### 235. Afficher le premier élément de [1, 2, 3]
 
-**Énoncé :** Afficher le premier élément de [1, 2, 3]
+**Énoncé :** Écris un script Python qui affiche le premier élément de la liste [1, 2, 3].
 
 **Solution de référence :**
 
@@ -5741,10 +5752,10 @@ print([1, 2, 3][0])
 
 **Contrôles validés par la solution :**
 
-- [x] critère 1
-- [x] critère 2
+- [x] l’indice 0 est utilisé
+- [x] 1 est affiché
 
-**Indice :** Vérifie les mots-clés et la structure demandés.
+**Indice :** Les indices commencent à 0.
 
 *Source : `subjects-bank.js`.*
 
@@ -5856,15 +5867,19 @@ print([1, 2, 3][0])
 print("Hello")
 ```
 
+**Variantes acceptées :**
+
+- ` print('Hello') `
+
 **Sortie attendue :**
 
 ```text
 Hello
 ```
 
-**Indice :** Utilise la syntaxe demandée.
+**Indice :** print("texte")
 
-*Source : `subjects-extra.js`.*
+*Source : `subjects-bank.js`.*
 
 #### 241. Commande
 
@@ -5882,9 +5897,9 @@ print(2 + 5)
 7
 ```
 
-**Indice :** Utilise la syntaxe demandée.
+**Indice :** Fais le calcul directement dans print().
 
-*Source : `subjects-extra.js`.*
+*Source : `subjects-bank.js`.*
 
 #### 242. Commande
 
@@ -5902,9 +5917,9 @@ print(4 * 5)
 20
 ```
 
-**Indice :** Utilise la syntaxe demandée.
+**Indice :** La multiplication s’écrit avec *.
 
-*Source : `subjects-extra.js`.*
+*Source : `subjects-bank.js`.*
 
 #### 243. Commande
 
@@ -5916,15 +5931,19 @@ print(4 * 5)
 print(len("Linux"))
 ```
 
+**Variantes acceptées :**
+
+- ` print(len('Linux')) `
+
 **Sortie attendue :**
 
 ```text
 5
 ```
 
-**Indice :** Utilise la syntaxe demandée.
+**Indice :** len() compte les caractères.
 
-*Source : `subjects-extra.js`.*
+*Source : `subjects-bank.js`.*
 
 #### 244. Commande
 
@@ -5936,13 +5955,17 @@ print(len("Linux"))
 print("abc".upper())
 ```
 
+**Variantes acceptées :**
+
+- ` print('abc'.upper()) `
+
 **Sortie attendue :**
 
 ```text
 ABC
 ```
 
-**Indice :** Utilise la syntaxe demandée.
+**Indice :** Méthode upper().
 
 *Source : `subjects-bank.js`.*
 
@@ -5956,13 +5979,17 @@ ABC
 print("ABC".lower())
 ```
 
+**Variantes acceptées :**
+
+- ` print('ABC'.lower()) `
+
 **Sortie attendue :**
 
 ```text
 abc
 ```
 
-**Indice :** Utilise la syntaxe demandée.
+**Indice :** Méthode lower().
 
 *Source : `subjects-bank.js`.*
 
@@ -5976,13 +6003,17 @@ abc
 print("a,b".split(","))
 ```
 
+**Variantes acceptées :**
+
+- ` print('a,b'.split(',')) `
+
 **Sortie attendue :**
 
 ```text
 ['a', 'b']
 ```
 
-**Indice :** Utilise la syntaxe demandée.
+**Indice :** Méthode split(",").
 
 *Source : `subjects-bank.js`.*
 
@@ -5996,13 +6027,17 @@ print("a,b".split(","))
 print(",".join(["a", "b"]))
 ```
 
+**Variantes acceptées :**
+
+- ` print(','.join(['a', 'b'])) `
+
 **Sortie attendue :**
 
 ```text
 a,b
 ```
 
-**Indice :** Utilise la syntaxe demandée.
+**Indice :** séparateur.join(liste)
 
 *Source : `subjects-bank.js`.*
 
@@ -6016,13 +6051,17 @@ a,b
 print("a-b".replace("-", "_"))
 ```
 
+**Variantes acceptées :**
+
+- ` print('a-b'.replace('-', '_')) `
+
 **Sortie attendue :**
 
 ```text
 a_b
 ```
 
-**Indice :** Utilise la syntaxe demandée.
+**Indice :** replace(ancien, nouveau)
 
 *Source : `subjects-bank.js`.*
 
@@ -6036,13 +6075,17 @@ a_b
 print("abc"[::-1])
 ```
 
+**Variantes acceptées :**
+
+- ` print('abc'[::-1]) `
+
 **Sortie attendue :**
 
 ```text
 cba
 ```
 
-**Indice :** Utilise la syntaxe demandée.
+**Indice :** Tranche [::-1].
 
 *Source : `subjects-bank.js`.*
 
@@ -6062,7 +6105,7 @@ print([1, 2, 3][0])
 1
 ```
 
-**Indice :** Utilise la syntaxe demandée.
+**Indice :** Le premier indice est 0.
 
 *Source : `subjects-bank.js`.*
 
@@ -6083,9 +6126,9 @@ print([1, 2, 3][0])
 
 **Bonne réponse :** ` Ouvre la déclaration d’un algorithme ` (choix 4).
 
-**Explication :** Bonne réponse : Ouvre la déclaration d’un algorithme.
+**Explication :** Le mot-clé Algorithme, suivi d’un nom, ouvre l’algorithme.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 252. QCM
 
@@ -6100,9 +6143,9 @@ print([1, 2, 3][0])
 
 **Bonne réponse :** ` Commence les instructions ` (choix 4).
 
-**Explication :** Bonne réponse : Commence les instructions.
+**Explication :** Debut marque le commencement du bloc d’instructions ; les déclarations sont placées avant.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 253. QCM
 
@@ -6117,9 +6160,9 @@ print([1, 2, 3][0])
 
 **Bonne réponse :** ` Termine l’algorithme ` (choix 4).
 
-**Explication :** Bonne réponse : Termine l’algorithme.
+**Explication :** Fin marque la fin de l’algorithme.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 254. QCM
 
@@ -6134,9 +6177,9 @@ print([1, 2, 3][0])
 
 **Bonne réponse :** ` Déclare a et b comme des entiers ` (choix 4).
 
-**Explication :** Bonne réponse : Déclare a et b comme des entiers.
+**Explication :** Variable réserve deux emplacements nommés a et b, de type Entier.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 255. QCM
 
@@ -6151,9 +6194,9 @@ print([1, 2, 3][0])
 
 **Bonne réponse :** ` Déclare une constante ` (choix 2).
 
-**Explication :** Bonne réponse : Déclare une constante.
+**Explication :** Une constante garde la même valeur pendant toute l’exécution.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 256. QCM
 
@@ -6168,9 +6211,9 @@ print([1, 2, 3][0])
 
 **Bonne réponse :** ` Demande une valeur pour a ` (choix 3).
 
-**Explication :** Bonne réponse : Demande une valeur pour a.
+**Explication :** Lire attend une saisie et la range dans a.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 257. QCM
 
@@ -6185,9 +6228,9 @@ print([1, 2, 3][0])
 
 **Bonne réponse :** ` Affiche un texte puis la valeur de x ` (choix 4).
 
-**Explication :** Bonne réponse : Affiche un texte puis la valeur de x.
+**Explication :** Ecrire affiche ses arguments l’un après l’autre : le texte puis le contenu de x.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 258. QCM
 
@@ -6202,9 +6245,9 @@ print([1, 2, 3][0])
 
 **Bonne réponse :** ` a reçoit la valeur de b ` (choix 1).
 
-**Explication :** Bonne réponse : a reçoit la valeur de b.
+**Explication :** La flèche ← est l’affectation : la valeur de droite est copiée dans la variable de gauche.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 259. QCM
 
@@ -6219,9 +6262,9 @@ print([1, 2, 3][0])
 
 **Bonne réponse :** ` Exécute un bloc selon une condition ` (choix 4).
 
-**Explication :** Bonne réponse : Exécute un bloc selon une condition.
+**Explication :** Le bloc n’est exécuté que si la condition est vraie.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 260. QCM
 
@@ -6236,9 +6279,9 @@ print([1, 2, 3][0])
 
 **Bonne réponse :** ` Instructions alternatives si la condition est fausse ` (choix 3).
 
-**Explication :** Bonne réponse : Instructions alternatives si la condition est fausse.
+**Explication :** Le bloc SINON est exécuté quand la condition du SI est fausse.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 261. QCM
 
@@ -6253,9 +6296,9 @@ print([1, 2, 3][0])
 
 **Bonne réponse :** ` Une structure SI … ALORS ` (choix 3).
 
-**Explication :** Bonne réponse : Une structure SI … ALORS.
+**Explication :** FINSI ferme la structure ouverte par SI … ALORS.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 262. QCM
 
@@ -6270,9 +6313,9 @@ print([1, 2, 3][0])
 
 **Bonne réponse :** ` Choisit un bloc selon la valeur d’une expression ` (choix 4).
 
-**Explication :** Bonne réponse : Choisit un bloc selon la valeur d’une expression.
+**Explication :** SELON compare une expression à plusieurs valeurs et exécute le bloc du cas correspondant.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 263. QCM
 
@@ -6283,13 +6326,13 @@ print([1, 2, 3][0])
 1. Exécute une seule fois
 2. Crée une liste
 3. Termine le programme
-4. ✅ Répéte tant que la condition est vraie
+4. ✅ Répète tant que la condition est vraie
 
-**Bonne réponse :** ` Répéte tant que la condition est vraie ` (choix 4).
+**Bonne réponse :** ` Répète tant que la condition est vraie ` (choix 4).
 
-**Explication :** Bonne réponse : Répéte tant que la condition est vraie.
+**Explication :** La condition est testée avant chaque tour : si elle est fausse dès le départ, le bloc n’est jamais exécuté.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 264. QCM
 
@@ -6304,9 +6347,9 @@ print([1, 2, 3][0])
 
 **Bonne réponse :** ` Une boucle TANT QUE ` (choix 4).
 
-**Explication :** Bonne réponse : Une boucle TANT QUE.
+**Explication :** FINTQ ferme la boucle TANT QUE.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 265. QCM
 
@@ -6314,16 +6357,16 @@ print([1, 2, 3][0])
 
 **Choix :**
 
-1. ✅ Répéte un bloc pour i de 0 à 9
+1. ✅ Répète un bloc pour i de 0 à 9
 2. Affiche i
 3. Crée i = 9
 4. Supprime i
 
-**Bonne réponse :** ` Répéte un bloc pour i de 0 à 9 ` (choix 1).
+**Bonne réponse :** ` Répète un bloc pour i de 0 à 9 ` (choix 1).
 
-**Explication :** Bonne réponse : Répéte un bloc pour i de 0 à 9.
+**Explication :** i prend successivement les valeurs 0 à 9, soit 10 tours (les deux bornes sont incluses).
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 266. QCM
 
@@ -6338,9 +6381,9 @@ print([1, 2, 3][0])
 
 **Bonne réponse :** ` Une boucle POUR ` (choix 1).
 
-**Explication :** Bonne réponse : Une boucle POUR.
+**Explication :** FINPR ferme la boucle POUR.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 267. QCM
 
@@ -6355,9 +6398,9 @@ print([1, 2, 3][0])
 
 **Bonne réponse :** ` Renvoie une valeur depuis une fonction ` (choix 4).
 
-**Explication :** Bonne réponse : Renvoie une valeur depuis une fonction.
+**Explication :** Renvoie termine la fonction et transmet la valeur à l’appelant.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 268. QCM
 
@@ -6372,9 +6415,9 @@ print([1, 2, 3][0])
 
 **Bonne réponse :** ` Déclare un tableau de 10 entiers ` (choix 4).
 
-**Explication :** Bonne réponse : Déclare un tableau de 10 entiers.
+**Explication :** Un tableau de 10 cases de type Entier, indicées de 0 à 9 en Awalgo.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 269. QCM
 
@@ -6389,9 +6432,9 @@ print([1, 2, 3][0])
 
 **Bonne réponse :** ` Reste de la division entière de a par b ` (choix 3).
 
-**Explication :** Bonne réponse : Reste de la division entière de a par b.
+**Explication :** Exemple : 17 MOD 5 = 2.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 270. QCM
 
@@ -6406,9 +6449,9 @@ print([1, 2, 3][0])
 
 **Bonne réponse :** ` Division entière de a par b ` (choix 1).
 
-**Explication :** Bonne réponse : Division entière de a par b.
+**Explication :** Exemple : 17 DIV 5 = 3.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 ### Tâches
 
@@ -6427,14 +6470,14 @@ Fin
 
 **Contrôles validés par la solution :**
 
-- [x] critère 1
-- [x] critère 2
-- [x] critère 3
-- [x] critère 4
+- [x] l’en-tête Algorithme est présent
+- [x] le bloc Debut … Fin est présent
+- [x] Ecrire est utilisé
+- [x] Bonjour est affiché
 
 **Indice :** Utilise Algorithme, Debut, Ecrire et Fin.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 272. Demander puis afficher un nom
 
@@ -6453,14 +6496,14 @@ Fin
 
 **Contrôles validés par la solution :**
 
-- [x] critère 1
-- [x] critère 2
-- [x] critère 3
-- [x] critère 4
+- [x] une variable de type Texte est déclarée
+- [x] le nom est lu avec Lire
+- [x] le nom est affiché avec Ecrire
+- [x] la structure Debut … Fin est respectée
 
 **Indice :** Déclare nom comme Texte puis utilise Lire et Ecrire.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 273. Additionner deux nombres
 
@@ -6481,14 +6524,14 @@ Fin
 
 **Contrôles validés par la solution :**
 
-- [x] critère 1
-- [x] critère 2
-- [x] critère 3
-- [x] critère 4
+- [x] les deux nombres sont lus
+- [x] l’affectation ← est utilisée
+- [x] la somme est calculée avec +
+- [x] la somme est affichée
 
 **Indice :** Déclare les entiers puis stocke la somme avec ←.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 274. Trouver le maximum de deux nombres
 
@@ -6512,14 +6555,14 @@ Fin
 
 **Contrôles validés par la solution :**
 
-- [x] critère 1
-- [x] critère 2
-- [x] critère 3
-- [x] critère 4
+- [x] les deux nombres sont lus
+- [x] une structure SI … ALORS est utilisée
+- [x] le cas SINON est traité
+- [x] le plus grand nombre est affiché
 
 **Indice :** Utilise SI … ALORS … SINON … FINSI.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 275. Tester pair ou impair
 
@@ -6542,14 +6585,14 @@ Fin
 
 **Contrôles validés par la solution :**
 
-- [x] critère 1
-- [x] critère 2
-- [x] critère 3
-- [x] critère 4
+- [x] le nombre est lu
+- [x] MOD 2 est utilisé
+- [x] une structure SI … SINON est utilisée
+- [x] pair ou impair est affiché
 
 **Indice :** Utilise MOD pour tester la divisibilité par 2.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 276. Calculer la somme de 1 à n
 
@@ -6572,14 +6615,14 @@ Fin
 
 **Contrôles validés par la solution :**
 
-- [x] critère 1
-- [x] critère 2
-- [x] critère 3
-- [x] critère 4
+- [x] n est lu
+- [x] la somme est initialisée à 0
+- [x] une boucle POUR de 1 à n est utilisée
+- [x] la somme est affichée
 
 **Indice :** Utilise POUR … FAIRE … FINPR.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 277. Calculer une factorielle
 
@@ -6602,14 +6645,14 @@ Fin
 
 **Contrôles validés par la solution :**
 
-- [x] critère 1
-- [x] critère 2
-- [x] critère 3
-- [x] critère 4
+- [x] n est lu
+- [x] le résultat est initialisé à 1
+- [x] une boucle multiplie de 1 à n
+- [x] la factorielle est affichée
 
 **Indice :** Multiplie r par chaque entier de 1 à n.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 278. Afficher de 1 à 5 avec POUR
 
@@ -6629,13 +6672,13 @@ Fin
 
 **Contrôles validés par la solution :**
 
-- [x] critère 1
-- [x] critère 2
-- [x] critère 3
+- [x] une boucle POUR est utilisée
+- [x] les bornes sont 1 et 5
+- [x] chaque valeur est affichée
 
 **Indice :** Utilise POUR i DE 1 À 5 FAIRE … FINPR.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 279. Afficher de 1 à 5 avec TANT QUE
 
@@ -6657,14 +6700,14 @@ Fin
 
 **Contrôles validés par la solution :**
 
-- [x] critère 1
-- [x] critère 2
-- [x] critère 3
-- [x] critère 4
+- [x] i est initialisé à 1
+- [x] la condition est i ≤ 5
+- [x] i est incrémenté dans la boucle
+- [x] chaque valeur est affichée
 
 **Indice :** Utilise TANT QUE … FAIRE … FINTQ et incrémente i.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 280. Inverser l’affichage d’une liste
 
@@ -6680,22 +6723,22 @@ Debut
   liste[0] ← 1
   liste[1] ← 2
   liste[2] ← 3
-  POUR i DE 2 À 0 FAIRE
-    Ecrire(liste[i])
+  POUR i DE 0 À 2 FAIRE
+    Ecrire(liste[2 - i])
   FINPR
 Fin
 ```
 
 **Contrôles validés par la solution :**
 
-- [x] critère 1
-- [x] critère 2
-- [x] critère 3
-- [x] critère 4
+- [x] un tableau de 3 entiers est déclaré
+- [x] les valeurs 1, 2, 3 sont rangées
+- [x] une boucle POUR est utilisée
+- [x] l’affichage est 3, 2, 1
 
-**Indice :** Les indices Awalgo commencent à 0 ; pars de 2 jusqu’à 0.
+**Indice :** Les indices commencent à 0 : parcours i de 0 à 2 et affiche liste[2 - i].
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 281. Calculer la somme d’une liste
 
@@ -6721,14 +6764,14 @@ Fin
 
 **Contrôles validés par la solution :**
 
-- [x] critère 1
-- [x] critère 2
-- [x] critère 3
-- [x] critère 4
+- [x] un tableau est utilisé
+- [x] la somme est initialisée à 0
+- [x] une boucle parcourt les 3 cases
+- [x] le résultat affiché est 6
 
 **Indice :** Ajoute chaque liste[i] à la variable somme.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 282. Trouver le maximum d’une liste
 
@@ -6756,15 +6799,15 @@ Fin
 
 **Contrôles validés par la solution :**
 
-- [x] critère 1
-- [x] critère 2
-- [x] critère 3
-- [x] critère 4
-- [x] critère 5
+- [x] un tableau est utilisé
+- [x] max est initialisé avec le premier élément
+- [x] une boucle parcourt les autres éléments
+- [x] un SI compare et met à jour max
+- [x] le résultat affiché est 7
 
 **Indice :** Compare chaque élément au maximum courant.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 283. Compter les nombres pairs
 
@@ -6793,15 +6836,15 @@ Fin
 
 **Contrôles validés par la solution :**
 
-- [x] critère 1
-- [x] critère 2
-- [x] critère 3
-- [x] critère 4
-- [x] critère 5
+- [x] un tableau est utilisé
+- [x] le compteur est initialisé à 0
+- [x] une boucle parcourt les 4 cases
+- [x] MOD 2 teste la parité
+- [x] le résultat affiché est 2
 
 **Indice :** Incrémente un compteur quand l’élément est pair.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 284. Rechercher un élément
 
@@ -6835,15 +6878,15 @@ Fin
 
 **Contrôles validés par la solution :**
 
-- [x] critère 1
-- [x] critère 2
-- [x] critère 3
-- [x] critère 4
-- [x] critère 5
+- [x] la cible est lue
+- [x] un tableau est utilisé
+- [x] une boucle parcourt les 3 cases
+- [x] chaque élément est comparé à la cible
+- [x] trouvé ou non trouvé est affiché
 
 **Indice :** Utilise une variable Logique pour mémoriser le résultat.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 285. Afficher les nombres pairs de 1 à 10
 
@@ -6865,14 +6908,14 @@ Fin
 
 **Contrôles validés par la solution :**
 
-- [x] critère 1
-- [x] critère 2
-- [x] critère 3
-- [x] critère 4
+- [x] une boucle de 1 à 10 est utilisée
+- [x] MOD 2 teste la parité
+- [x] un SI filtre les nombres
+- [x] l’affichage est 2, 4, 6, 8, 10
 
 **Indice :** Ajoute un SI dans la boucle POUR.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 ### Commandes
 
@@ -6892,9 +6935,9 @@ Ecrire("Bonjour")
 Bonjour
 ```
 
-**Indice :** Utilise la syntaxe Awalgo : Algorithme, Variable, Debut, Fin, SI…FINSI, POUR…FINPR, TANT QUE…FINTQ, Lire, Ecrire.
+**Indice :** Ecrire("texte")
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 287. Commande
 
@@ -6909,12 +6952,12 @@ Lire(nom)
 **Sortie attendue :**
 
 ```text
-saisie utilisateur
+(aucun affichage : le programme attend une saisie)
 ```
 
-**Indice :** Utilise la syntaxe Awalgo : Algorithme, Variable, Debut, Fin, SI…FINSI, POUR…FINPR, TANT QUE…FINTQ, Lire, Ecrire.
+**Indice :** Lire(variable)
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 288. Commande
 
@@ -6929,12 +6972,12 @@ Ecrire(nom)
 **Sortie attendue :**
 
 ```text
-valeur de nom
+la valeur de nom (ex. Awa)
 ```
 
-**Indice :** Utilise la syntaxe Awalgo : Algorithme, Variable, Debut, Fin, SI…FINSI, POUR…FINPR, TANT QUE…FINTQ, Lire, Ecrire.
+**Indice :** Sans guillemets, Ecrire affiche le contenu de la variable.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 289. Commande
 
@@ -6953,16 +6996,16 @@ somme ← a + b
 **Sortie attendue :**
 
 ```text
-somme
+(aucun affichage)
 ```
 
-**Indice :** Utilise la syntaxe Awalgo : Algorithme, Variable, Debut, Fin, SI…FINSI, POUR…FINPR, TANT QUE…FINTQ, Lire, Ecrire.
+**Indice :** L’affectation s’écrit ← (ou <-).
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 290. Commande
 
-**Énoncé :** Écris la condition qui affiche le maximum de a et b.
+**Énoncé :** Écris l’instruction conditionnelle qui affiche le maximum de a et b.
 
 **Commande de référence :**
 
@@ -6973,12 +7016,12 @@ SI a > b ALORS Ecrire(a) SINON Ecrire(b) FINSI
 **Sortie attendue :**
 
 ```text
-maximum de a et b
+la plus grande valeur (ex. 9 si a = 4 et b = 9)
 ```
 
-**Indice :** Utilise la syntaxe Awalgo : Algorithme, Variable, Debut, Fin, SI…FINSI, POUR…FINPR, TANT QUE…FINTQ, Lire, Ecrire.
+**Indice :** SI … ALORS … SINON … FINSI
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 291. Commande
 
@@ -6996,9 +7039,9 @@ POUR i DE 1 À 5 FAIRE Ecrire(i) FINPR
 1 2 3 4 5
 ```
 
-**Indice :** Utilise la syntaxe Awalgo : Algorithme, Variable, Debut, Fin, SI…FINSI, POUR…FINPR, TANT QUE…FINTQ, Lire, Ecrire.
+**Indice :** POUR i DE 1 À 5 FAIRE … FINPR
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 292. Commande
 
@@ -7016,9 +7059,9 @@ i ← 1 TANT QUE i ≤ 5 FAIRE Ecrire(i) i ← i + 1 FINTQ
 1 2 3 4 5
 ```
 
-**Indice :** Utilise la syntaxe Awalgo : Algorithme, Variable, Debut, Fin, SI…FINSI, POUR…FINPR, TANT QUE…FINTQ, Lire, Ecrire.
+**Indice :** Initialise i, puis incrémente-le dans la boucle.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 293. Commande
 
@@ -7036,9 +7079,9 @@ r ← 1 POUR i DE 1 À 5 FAIRE r ← r * i FINPR Ecrire(r)
 120
 ```
 
-**Indice :** Utilise la syntaxe Awalgo : Algorithme, Variable, Debut, Fin, SI…FINSI, POUR…FINPR, TANT QUE…FINTQ, Lire, Ecrire.
+**Indice :** Commence avec r ← 1 et multiplie à chaque tour.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 294. Commande
 
@@ -7053,12 +7096,12 @@ Lire(n) SI n MOD 2 = 0 ALORS Ecrire("pair") SINON Ecrire("impair") FINSI
 **Sortie attendue :**
 
 ```text
-pair ou impair
+pair (ex. n = 4) ou impair (ex. n = 7)
 ```
 
-**Indice :** Utilise la syntaxe Awalgo : Algorithme, Variable, Debut, Fin, SI…FINSI, POUR…FINPR, TANT QUE…FINTQ, Lire, Ecrire.
+**Indice :** Un nombre est pair si n MOD 2 = 0.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 295. Commande
 
@@ -7067,7 +7110,7 @@ pair ou impair
 **Commande de référence :**
 
 ```text
-liste[0] ← 1 liste[1] ← 2 liste[2] ← 3 POUR i DE 2 À 0 FAIRE Ecrire(liste[i]) FINPR
+liste[0] ← 1 liste[1] ← 2 liste[2] ← 3 POUR i DE 0 À 2 FAIRE Ecrire(liste[2 - i]) FINPR
 ```
 
 **Sortie attendue :**
@@ -7076,9 +7119,9 @@ liste[0] ← 1 liste[1] ← 2 liste[2] ← 3 POUR i DE 2 À 0 FAIRE Ecrire(liste
 3 2 1
 ```
 
-**Indice :** Utilise la syntaxe Awalgo : Algorithme, Variable, Debut, Fin, SI…FINSI, POUR…FINPR, TANT QUE…FINTQ, Lire, Ecrire.
+**Indice :** Parcours i de 0 à 2 et affiche liste[2 - i].
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 296. Commande
 
@@ -7096,9 +7139,9 @@ somme ← 0 POUR i DE 1 À 3 FAIRE somme ← somme + i FINPR Ecrire(somme)
 6
 ```
 
-**Indice :** Utilise la syntaxe Awalgo : Algorithme, Variable, Debut, Fin, SI…FINSI, POUR…FINPR, TANT QUE…FINTQ, Lire, Ecrire.
+**Indice :** Commence avec somme ← 0.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 297. Commande
 
@@ -7113,12 +7156,12 @@ liste[0] ← 3 liste[1] ← 7 liste[2] ← 2 max ← liste[0] POUR i DE 1 À 2 F
 **Sortie attendue :**
 
 ```text
-maximum de la liste
+7
 ```
 
-**Indice :** Utilise la syntaxe Awalgo : Algorithme, Variable, Debut, Fin, SI…FINSI, POUR…FINPR, TANT QUE…FINTQ, Lire, Ecrire.
+**Indice :** Commence avec max ← liste[0], puis compare.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 298. Commande
 
@@ -7127,18 +7170,18 @@ maximum de la liste
 **Commande de référence :**
 
 ```text
-liste[0] ← 4 liste[1] ← 8 liste[2] ← 15 Lire(cible) POUR i DE 0 À 2 FAIRE SI liste[i] = cible ALORS Ecrire("trouvé") FINSI FINPR
+liste[0] ← 4 liste[1] ← 8 liste[2] ← 15 Lire(cible) trouve ← faux POUR i DE 0 À 2 FAIRE SI liste[i] = cible ALORS trouve ← vrai FINSI FINPR SI trouve ALORS Ecrire("trouvé") SINON Ecrire("non trouvé") FINSI
 ```
 
 **Sortie attendue :**
 
 ```text
-trouvé ou non trouvé
+trouvé (ex. cible = 8) ou non trouvé (ex. cible = 5)
 ```
 
-**Indice :** Utilise la syntaxe Awalgo : Algorithme, Variable, Debut, Fin, SI…FINSI, POUR…FINPR, TANT QUE…FINTQ, Lire, Ecrire.
+**Indice :** Mémorise le résultat dans une variable trouve.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 299. Commande
 
@@ -7156,13 +7199,13 @@ POUR i DE 1 À 10 FAIRE SI i MOD 2 = 0 ALORS Ecrire(i) FINSI FINPR
 2 4 6 8 10
 ```
 
-**Indice :** Utilise la syntaxe Awalgo : Algorithme, Variable, Debut, Fin, SI…FINSI, POUR…FINPR, TANT QUE…FINTQ, Lire, Ecrire.
+**Indice :** Place un SI avec MOD 2 dans la boucle.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 #### 300. Commande
 
-**Énoncé :** Écris un algorithme minimal avec Algorithme et Fin.
+**Énoncé :** Écris un algorithme minimal nommé Finale qui affiche Fin (avec Algorithme, Debut, Ecrire et Fin).
 
 **Commande de référence :**
 
@@ -7176,9 +7219,9 @@ Algorithme Finale Debut Ecrire("Fin") Fin
 Fin
 ```
 
-**Indice :** Utilise la syntaxe Awalgo : Algorithme, Variable, Debut, Fin, SI…FINSI, POUR…FINPR, TANT QUE…FINTQ, Lire, Ecrire.
+**Indice :** Algorithme Nom, puis Debut … Fin.
 
-*Source : `subjects-bank.js`.*
+*Source : `algo-clean.js`.*
 
 ---
 

@@ -11,7 +11,7 @@ const C = (th, fn) => BANK.cmd.push({ th, gen: fn });
 THEMES.python = 'Python';
 THEMES.algo = 'Algorithmique (Awalgo)';
 
-Q('python', `Que fait print("Bonjour") ?`, `Affiche Bonjour à l’écran`, [`Crée un fichier Bonjour`, `Demande une saisie`, `Calcule une addition`], `print affiche une valeur dans la console Python.`);
+Q('python', `Que fait print("Bonjour") ?`, `Affiche Bonjour à l’écran`, [`Crée un fichier Bonjour`, `Demande une saisie`, `Calcule une addition`], `print affiche la valeur entre parenthèses dans la console.`);
 Q('python', `Quelle affectation de variable est correcte en Python ?`, `age = 20`, [`age = = 20`, `$age = 20`, `var age = 20`], `En Python, on écrit simplement nom = valeur sans $ ni mot-clé var.`);
 Q('python', `Quel caractère commence un commentaire en Python ?`, `#`, [`//`, `/*`, `--`], `Python utilise # pour les commentaires.`);
 Q('python', `Que renvoie len("Linux") ?`, `5`, [`4`, `6`, `Linux`], `len compte les caractères : Linux contient 5 lettres.`);

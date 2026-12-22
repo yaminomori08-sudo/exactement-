@@ -127,3 +127,35 @@ test("le shell simule les fichiers et les commandes Linux", () => {
   const item = BANK.cmd[0].gen(rng(1));
   assert.equal(evalCmd(item, "commande_inexistante").ok, false);
 });
+
+test("les corrections Python et Awalgo sont appliquées", () => {
+  const stripEntry = BANK.qcm.find(entry => entry.th === "python" && entry.gen(rng(1)).q.includes("strip"));
+  const strip = stripEntry.gen(rng(7919));
+  assert.ok(strip.q.includes("Que renvoie"));
+  assert.ok(strip.choices.every(choice => choice.includes('"')));
+  assert.ok(strip.why.includes("strip()"));
+
+  const inverseEntry = BANK.task.find(entry => entry.th === "algo" && entry.gen(rng(1)).title === "Inverser l’affichage d’une liste");
+  const inverse = inverseEntry.gen(rng(7919));
+  const inverseChecks = inverse.checkCode(inverse.sol[0]);
+  assert.ok(inverse.sol[0].includes("POUR i DE 0 À 2 FAIRE"));
+  assert.ok(inverse.sol[0].includes("Ecrire(liste[2 - i])"));
+  assert.ok(inverseChecks.every(([, ok]) => ok));
+  assert.ok(inverseChecks.every(([label]) => !label.startsWith("critère")));
+
+  const searchEntry = BANK.cmd.find(entry => entry.th === "algo" && entry.gen(rng(1)).text.includes("recherche d’une cible"));
+  const search = Object.assign({ th: searchEntry.th }, searchEntry.gen(rng(7919)));
+  assert.ok(search.ref.includes("trouve ← faux"));
+  assert.ok(search.ref.includes('Ecrire("non trouvé")'));
+  assert.ok(search.output.includes("non trouvé"));
+});
+
+test("la variante o+rX est validée pour la lecture récursive", () => {
+  const entry = BANK.task.find(item => item.th === "droit" && item.gen(rng(1)).title === "Lecture pour tous");
+  const item = entry.gen(rng(7919));
+  const shell = buildShell(item.setup);
+  shell.editor = () => {};
+  assert.ok(item.alts.includes("chmod -R o+rX partage"));
+  assert.equal(shell.run("chmod -R o+rX partage").code, 0);
+  assert.ok(item.check(ctx(shell)).every(([, ok]) => ok));
+});
