@@ -1,45 +1,49 @@
 'use strict';
 (function (G) {
 const { BANK } = G.Bank;
-const Q = (th, q, good, bad) => BANK.qcm.push({ th, gen: R => {
+const Q = (th, q, good, bad, why) => BANK.qcm.push({ th, gen: R => {
   const choices = R.shuffle([good, ...bad]);
-  return { q, choices, ans: choices.indexOf(good), why: `Bonne réponse : ${good}.` };
+  return { q, choices, ans: choices.indexOf(good), why: why || `Bonne réponse : ${good}.` };
 } });
 const T = (th, fn) => BANK.task.push({ th, gen: fn });
 const C = (th, fn) => BANK.cmd.push({ th, gen: fn });
-const addQcm = (th, items) => items.forEach(([q, good, bad]) => Q(th, q, good, bad));
-const addTasks = (th, items) => items.forEach(([title, solution, patterns]) => T(th, () => ({
+const addQcm = (th, items) => items.forEach(([q, good, bad, why]) => Q(th, q, good, bad, why));
+const addTasks = (th, items) => items.forEach(([title, solution, patterns, details = {}]) => T(th, () => ({
   title,
-  text: title,
+  text: details.text || title,
   starter: th === 'python' ? '# Ton code Python ici\n' : '// Ton pseudocode ici\n',
   sol: [solution],
-  hint: 'Vérifie les mots-clés et la structure demandés.',
-  checkCode: source => patterns.map((pattern, index) => [`critère ${index + 1}`, pattern.test(source)])
+  hint: details.hint || 'Vérifie les mots-clés et la structure demandés.',
+  checkCode: source => patterns.map((pattern, index) => [
+    (details.labels && details.labels[index]) || `critère ${index + 1}`,
+    pattern.test(source)
+  ])
 })));
-const addCommands = (th, items) => items.forEach(([text, ref, output]) => C(th, () => ({
+const addCommands = (th, items) => items.forEach(([text, ref, output, details = {}]) => C(th, () => ({
   text,
   ref,
+  alts: details.alts || [],
   output,
-  hint: 'Utilise la syntaxe demandée.'
+  hint: details.hint || 'Utilise la syntaxe demandée.'
 })));
 
 addQcm('python', [
-  [`Que fait print("Hello") ?`, `Affiche Hello`, [`Crée Hello`, `Lit Hello`, `Calcule Hello`]],
-  [`Que fait input("Nom : ") ?`, `Demande une saisie`, [`Affiche Nom`, `Supprime Nom`, `Calcule Nom`]],
-  [`Que renvoie len("abc") ?`, `3`, [`2`, `4`, `abc`]],
-  [`Que fait "abc".upper() ?`, `ABC`, [`abc`, `Abc`, `aBc`]],
-  [`Que fait "ABC".lower() ?`, `abc`, [`ABC`, `Abc`, `aBc`]],
-  [`Que fait "a,b".split(",") ?`, `["a", "b"]`, [`["a,b"]`, `"a,b"`, `["a", "b", ""]`]],
-  [`Que fait ",".join(["a", "b"]) ?`, `a,b`, [`["a", "b"]`, `ab`, `a b`]],
-  [`Que fait "a-b".replace("-", "_") ?`, `a_b`, [`a-b`, `a_b_`, `ab`]],
-  [`Que fait " abc ".strip() ?`, `abc`, [` abc `, `abc `, ` abc`]],
-  [`Que renvoie type(5) ?`, `int`, [`str`, `float`, `bool`]],
-  [`Que renvoie type("5") ?`, `str`, [`int`, `float`, `bool`]],
-  [`Que fait [1, 2, 3][-1] ?`, `3`, [`1`, `2`, `0`]],
-  [`Que fait [1, 2, 3][0] ?`, `1`, [`3`, `2`, `0`]],
-  [`Que fait len([1, 2, 3]) ?`, `3`, [`1`, `2`, `4`]],
-  [`Que fait list("abc") ?`, `['a', 'b', 'c']`, [`"abc"`, `["abc"]`, `[1, 2, 3]`]],
-  [`Que fait bool(0) ?`, `False`, [`True`, `0`, `None`]]
+  [`Que fait print("Hello") ?`, `Affiche Hello`, [`Crée Hello`, `Lit Hello`, `Calcule Hello`], `print écrit le texte Hello à l’écran.`],
+  [`Que fait input("Nom : ") ?`, `Demande une saisie`, [`Affiche Nom`, `Supprime Nom`, `Calcule Nom`], `input affiche le message « Nom : », attend une saisie et la renvoie sous forme de texte (str).`],
+  [`Que renvoie len("abc") ?`, `3`, [`2`, `4`, `abc`], `len renvoie le nombre de caractères : a, b, c, soit 3.`],
+  [`Que renvoie "abc".upper() ?`, `ABC`, [`abc`, `Abc`, `aBc`], `upper() renvoie une copie de la chaîne en majuscules.`],
+  [`Que renvoie "ABC".lower() ?`, `abc`, [`ABC`, `Abc`, `aBc`], `lower() renvoie une copie de la chaîne en minuscules.`],
+  [`Que renvoie "a,b".split(",") ?`, `["a", "b"]`, [`["a,b"]`, `"a,b"`, `["a", "b", ""]`], `split(",") découpe la chaîne à chaque virgule et renvoie une liste.`],
+  [`Que renvoie ",".join(["a", "b"]) ?`, `a,b`, [`["a", "b"]`, `ab`, `a b`], `join réunit les éléments de la liste en intercalant la chaîne « , ».`],
+  [`Que renvoie "a-b".replace("-", "_") ?`, `a_b`, [`a-b`, `a_b_`, `ab`], `replace("-", "_") renvoie une copie où chaque - est remplacé par _.`],
+  [`Que renvoie " abc ".strip() ?`, `"abc"`, [`" abc"`, `"abc "`, `" abc "`], `strip() retire les espaces au début et à la fin de la chaîne.`],
+  [`Que renvoie type(5) ?`, `int`, [`str`, `float`, `bool`], `5 est un nombre entier : son type est int (affiché <class 'int'>).`],
+  [`Que renvoie type("5") ?`, `str`, [`int`, `float`, `bool`], `Entre guillemets, "5" est une chaîne de caractères : type str.`],
+  [`Que renvoie [1, 2, 3][-1] ?`, `3`, [`1`, `2`, `0`], `L’indice -1 désigne le dernier élément de la liste, ici 3.`],
+  [`Que renvoie [1, 2, 3][0] ?`, `1`, [`3`, `2`, `0`], `Les indices commencent à 0 : l’élément d’indice 0 est 1.`],
+  [`Que renvoie len([1, 2, 3]) ?`, `3`, [`1`, `2`, `4`], `len renvoie le nombre d’éléments de la liste : 3.`],
+  [`Que renvoie list("abc") ?`, `['a', 'b', 'c']`, [`"abc"`, `["abc"]`, `[1, 2, 3]`], `list() construit une liste avec chaque caractère de la chaîne.`],
+  [`Que renvoie bool(0) ?`, `False`, [`True`, `0`, `None`], `0 est considéré comme faux : bool(0) vaut False.`]
 ]);
 
 addQcm('algo', [
@@ -62,17 +66,17 @@ addQcm('algo', [
 ]);
 
 addTasks('python', [
-  [`Afficher Hello avec print`, `print("Hello")`, [/print\s*\(/i, /Hello/i]],
-  [`Additionner 2 et 5`, `a = 2\nb = 5\nprint(a + b)`, [/\+/, /print\s*\(/i]],
-  [`Multiplier 4 par 5`, `print(4 * 5)`, [/\*/, /print\s*\(/i]],
-  [`Afficher la longueur de Linux`, `print(len("Linux"))`, [/len\s*\(/i, /print\s*\(/i]],
-  [`Mettre abc en majuscules`, `print("abc".upper())`, [/upper\s*\(/i, /print\s*\(/i]],
-  [`Mettre ABC en minuscules`, `print("ABC".lower())`, [/lower\s*\(/i, /print\s*\(/i]],
-  [`Séparer a,b en deux éléments`, `print("a,b".split(","))`, [/split\s*\(/i, /print\s*\(/i]],
-  [`Joindre a et b avec une virgule`, `print(",".join(["a", "b"]))`, [/join\s*\(/i, /print\s*\(/i]],
-  [`Remplacer - par _ dans a-b`, `print("a-b".replace("-", "_"))`, [/replace\s*\(/i, /print\s*\(/i]],
-  [`Inverser la chaîne abc`, `print("abc"[::-1])`, [/\[\s*:\s*:\s*-1\s*\]/, /print\s*\(/i]],
-  [`Afficher le premier élément de [1, 2, 3]`, `print([1, 2, 3][0])`, [/\[0\]/, /print\s*\(/i]]
+  [`Afficher Hello avec print`, `print("Hello")`, [/print\s*\(/i, /Hello/i], { text: `Écris un script Python qui affiche Hello avec print.`, hint: `Mets le texte entre guillemets dans print().`, labels: [`print est utilisé`, `Hello est affiché`] }],
+  [`Additionner 2 et 5`, `a = 2\nb = 5\nprint(a + b)`, [/\+/, /print\s*\(/i], { text: `Écris un script Python qui additionne 2 et 5 puis affiche le résultat.`, hint: `Utilise l’opérateur + dans print().`, labels: [`une addition est présente`, `7 est affiché`] }],
+  [`Multiplier 4 par 5`, `print(4 * 5)`, [/\*/, /print\s*\(/i], { text: `Écris un script Python qui multiplie 4 par 5 et affiche le résultat.`, hint: `La multiplication s’écrit avec *.`, labels: [`une multiplication est présente`, `20 est affiché`] }],
+  [`Afficher la longueur de Linux`, `print(len("Linux"))`, [/len\s*\(/i, /print\s*\(/i], { text: `Écris un script Python qui affiche la longueur de la chaîne Linux.`, hint: `Utilise len("Linux").`, labels: [`len est utilisé`, `5 est affiché`] }],
+  [`Mettre abc en majuscules`, `print("abc".upper())`, [/upper\s*\(/i, /print\s*\(/i], { text: `Écris un script Python qui affiche abc en majuscules.`, hint: `Les chaînes ont une méthode upper().`, labels: [`upper() est utilisé`, `ABC est affiché`] }],
+  [`Mettre ABC en minuscules`, `print("ABC".lower())`, [/lower\s*\(/i, /print\s*\(/i], { text: `Écris un script Python qui affiche ABC en minuscules.`, hint: `Les chaînes ont une méthode lower().`, labels: [`lower() est utilisé`, `abc est affiché`] }],
+  [`Séparer a,b en deux éléments`, `print("a,b".split(","))`, [/split\s*\(/i, /print\s*\(/i], { text: `Écris un script Python qui sépare la chaîne a,b en deux éléments et affiche la liste.`, hint: `Utilise split(",").`, labels: [`split est utilisé`, `['a', 'b'] est affiché`] }],
+  [`Joindre a et b avec une virgule`, `print(",".join(["a", "b"]))`, [/join\s*\(/i, /print\s*\(/i], { text: `Écris un script Python qui joint a et b avec une virgule et affiche le résultat.`, hint: `La syntaxe est séparateur.join(liste).`, labels: [`join est utilisé`, `a,b est affiché`] }],
+  [`Remplacer - par _ dans a-b`, `print("a-b".replace("-", "_"))`, [/replace\s*\(/i, /print\s*\(/i], { text: `Écris un script Python qui remplace - par _ dans a-b et affiche le résultat.`, hint: `Utilise replace(ancien, nouveau).`, labels: [`replace est utilisé`, `a_b est affiché`] }],
+  [`Inverser la chaîne abc`, `print("abc"[::-1])`, [/\[\s*:\s*:\s*-1\s*\]/, /print\s*\(/i], { text: `Écris un script Python qui affiche la chaîne abc à l’envers.`, hint: `Utilise la tranche [::-1].`, labels: [`la tranche inversée est utilisée`, `cba est affiché`] }],
+  [`Afficher le premier élément de [1, 2, 3]`, `print([1, 2, 3][0])`, [/\[0\]/, /print\s*\(/i], { text: `Écris un script Python qui affiche le premier élément de la liste [1, 2, 3].`, hint: `Les indices commencent à 0.`, labels: [`l’indice 0 est utilisé`, `1 est affiché`] }]
 ]);
 
 addTasks('algo', [
@@ -90,17 +94,17 @@ addTasks('algo', [
 ]);
 
 addCommands('python', [
-  [`Afficher Hello en Python`, `print("Hello")`, `Hello`],
-  [`Afficher 2 + 5 en Python`, `print(2 + 5)`, `7`],
-  [`Afficher 4 * 5 en Python`, `print(4 * 5)`, `20`],
-  [`Afficher la longueur de Linux`, `print(len("Linux"))`, `5`],
-  [`Mettre abc en majuscules`, `print("abc".upper())`, `ABC`],
-  [`Mettre ABC en minuscules`, `print("ABC".lower())`, `abc`],
-  [`Séparer a,b en Python`, `print("a,b".split(","))`, `['a', 'b']`],
-  [`Joindre a et b avec une virgule`, `print(",".join(["a", "b"]))`, `a,b`],
-  [`Remplacer - par _ dans a-b`, `print("a-b".replace("-", "_"))`, `a_b`],
-  [`Inverser abc en Python`, `print("abc"[::-1])`, `cba`],
-  [`Afficher le premier élément de [1, 2, 3]`, `print([1, 2, 3][0])`, `1`]
+  [`Afficher Hello en Python`, `print("Hello")`, `Hello`, { alts: [`print('Hello')`], hint: `print("texte")` }],
+  [`Afficher 2 + 5 en Python`, `print(2 + 5)`, `7`, { hint: `Fais le calcul directement dans print().` }],
+  [`Afficher 4 * 5 en Python`, `print(4 * 5)`, `20`, { hint: `La multiplication s’écrit avec *.` }],
+  [`Afficher la longueur de Linux`, `print(len("Linux"))`, `5`, { alts: [`print(len('Linux'))`], hint: `len() compte les caractères.` }],
+  [`Mettre abc en majuscules`, `print("abc".upper())`, `ABC`, { alts: [`print('abc'.upper())`], hint: `Méthode upper().` }],
+  [`Mettre ABC en minuscules`, `print("ABC".lower())`, `abc`, { alts: [`print('ABC'.lower())`], hint: `Méthode lower().` }],
+  [`Séparer a,b en Python`, `print("a,b".split(","))`, `['a', 'b']`, { alts: [`print('a,b'.split(','))`], hint: `Méthode split(",").` }],
+  [`Joindre a et b avec une virgule`, `print(",".join(["a", "b"]))`, `a,b`, { alts: [`print(','.join(['a', 'b']))`], hint: `séparateur.join(liste)` }],
+  [`Remplacer - par _ dans a-b`, `print("a-b".replace("-", "_"))`, `a_b`, { alts: [`print('a-b'.replace('-', '_'))`], hint: `replace(ancien, nouveau)` }],
+  [`Inverser abc en Python`, `print("abc"[::-1])`, `cba`, { alts: [`print('abc'[::-1])`], hint: `Tranche [::-1].` }],
+  [`Afficher le premier élément de [1, 2, 3]`, `print([1, 2, 3][0])`, `1`, { hint: `Le premier indice est 0.` }]
 ]);
 
 addCommands('algo', [
