@@ -159,3 +159,31 @@ test("la variante o+rX est validée pour la lecture récursive", () => {
   assert.equal(shell.run("chmod -R o+rX partage").code, 0);
   assert.ok(item.check(ctx(shell)).every(([, ok]) => ok));
 });
+
+test("le score ne compte que les exercices vérifiés avec succès", () => {
+  const { scoreSession } = lab.Grading;
+  const items = [
+    { st: { done: true, ok: true } },
+    { st: { done: false, ok: false } },
+    { st: { done: true, ok: false } },
+    { st: { done: false, ok: true } }
+  ];
+  assert.equal(scoreSession(items), 1);
+});
+
+test("le timer est facultatif et calcule la durée restante", () => {
+  const { createSessionTimer, timerRemaining, formatTimer } = lab.Grading;
+  const now = 1000000;
+  const disabled = createSessionTimer(false, 10, now);
+  assert.equal(disabled.enabled, false);
+  assert.equal(disabled.endsAt, undefined);
+  const timer = createSessionTimer(true, 10, now);
+  assert.equal(timer.enabled, true);
+  assert.equal(timer.duration, 600);
+  assert.equal(timer.endsAt, now + 600000);
+  assert.equal(timerRemaining(timer, now), 600);
+  assert.equal(timerRemaining(timer, now + 300000), 300);
+  assert.equal(timerRemaining(timer, now + 600000), 0);
+  assert.equal(formatTimer(600), "10:00");
+  assert.equal(formatTimer(0), "00:00");
+});

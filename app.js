@@ -1,7 +1,7 @@
 'use strict';
 (function () {
 const { BANK, THEMES, rng, buildShell, ctx, evalCmd, canonicalCode } = window.Bank;
-const { computeGrade } = window.Grading;
+const { computeGrade, scoreSession, createSessionTimer, timerRemaining, formatTimer } = window.Grading;
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const SPECIAL_KEYS = ['<', '>', '|', '/', '\\', '&', '$', '#', '*', '(', ')', '[', ']', '{', '}', ';', "'", '"', '`'];
@@ -69,7 +69,9 @@ let store = { seen: {}, hist: [] };
 try { const s = localStorage.getItem('linuxlab1'); if (s) store = Object.assign(store, JSON.parse(s)); } catch (e) { }
 const save = () => { try { localStorage.setItem('linuxlab1', JSON.stringify(store)); } catch (e) { } };
 
+const TIMER_CHOICES = [1, 5, 10, 15, 20, 30, 60];
 let S = null, selThemes = [...SUBJECTS.linux.themes], quitArm = false;
+let timerWanted = false, timerMinutes = 10, timerInterval = null;
 
 /* ---------- session ---------- */
 function newSession(themes) {
@@ -99,7 +101,8 @@ function newSession(themes) {
       items.push(it);
     });
   });
-  save(); return { items, idx: 0, themes, finished: false };
+  const timer = createSessionTimer(timerWanted, timerMinutes);
+  save(); return { items, idx: 0, themes, finished: false, timer };
 }
 function initTerm(it) {
   it.sh = buildShell(it.setup); it.tlog = [{ k: 'out', t: 'Terminal Linux simulé. Vous êtes « etudiant » (sudo disponible). Tapez vos commandes ; « nano fichier » ouvre un éditeur.\n' }]; it.thist = []; it.hp = 0; it.res = null; it.editing = null; it.hintOn = false; it.confirmSol = false;
@@ -109,10 +112,11 @@ const ps1 = it => { const sh = it.sh; let d = sh.cwd; if (d === '/home/etudiant'
 
 /* ---------- vues ---------- */
 function render() {
+  stopTimer();
   const app = $('#app'); window.scrollTo(0, 0);
   if (!S) { app.innerHTML = homeHTML(); bindHome(); }
   else if (S.finished) { app.innerHTML = resultHTML(); bindResult(); }
-  else { app.innerHTML = sessionHTML(); bindSession(); }
+  else { app.innerHTML = sessionHTML(); bindSession(); startTimer(); }
 }
 function homeHTML() {
   const h = store.hist || [];
@@ -148,6 +152,14 @@ function homeHTML() {
      const selected = selThemes.length === subject.themes.length && selThemes.every(th => subject.themes.includes(th));
      return `<button class="chip ${selected ? 'on' : ''}" data-subject="${key}" aria-pressed="${selected}">${subject.label}<small>${counts[key]}</small></button>`;
    }).join('')}</div>
+   <div class="timer-settings">
+    <label class="timer-choice"><input type="checkbox" id="timer-enabled" ${timerWanted ? 'checked' : ''}> Souhaitez-vous un timer ?</label>
+    <div class="timer-duration" ${timerWanted ? '' : 'hidden'}>
+     <label for="timer-duration">Durée</label>
+     <select id="timer-duration">${TIMER_CHOICES.map(minutes => `<option value="${minutes}" ${minutes === timerMinutes ? 'selected' : ''}>${minutes} minute${minutes > 1 ? 's' : ''}</option>`).join('')}</select>
+    </div>
+    <p class="muted small">Sans timer, aucun compte à rebours. Les exercices non vérifiés comptent pour 0.</p>
+   </div>
    <button class="btn primary big" id="start" ${selThemes.length ? '' : 'disabled'}>Démarrer une session</button>
    <p class="muted small">${BANK.qcm.length} QCM · ${BANK.task.length} tâches · ${BANK.cmd.length} commandes en banque. Les exercices et leurs données changent à chaque session ; ceux déjà vus sont évités tant qu'il en reste de nouveaux.</p>
   </section>
@@ -166,16 +178,24 @@ function bindHome() {
     selThemes = [...SUBJECTS[button.dataset.subject].themes];
     render();
   };
+  const timerToggle = $('#timer-enabled');
+  timerToggle.onchange = () => { timerWanted = timerToggle.checked; render(); };
+  $('#timer-duration').onchange = event => { timerMinutes = Number(event.target.value); };
   $('#start').onclick = () => { S = newSession(selThemes); quitArm = false; render(); };
 }
 const cur = () => S.items[S.idx];
 function pills() {
   return S.items.map((it, i) => { let c = 'pill ' + it.type; if (it.st.done) c += it.st.ok ? ' ok' : ' ko'; if (i === S.idx) c += ' cur'; return `<button class="${c}" data-go="${i}" aria-label="Exercice ${i + 1}">${it.st.done ? (it.st.ok ? '✓' : '✗') : i + 1}</button>`; }).join('');
 }
+function timerHTML() {
+  if (!S.timer || !S.timer.enabled) return '';
+  const remaining = timerRemaining(S.timer);
+  return `<span class="timer ${remaining <= 60 ? 'urgent' : ''}" id="timer" role="timer" aria-label="Temps restant"><span aria-hidden="true">⏱</span> <b id="timer-value">${formatTimer(remaining)}</b></span>`;
+}
 function sessionHTML() {
   const it = cur(); const same = S.items.filter(x => x.type === it.type); const k = same.indexOf(it) + 1;
   const answered = S.items.filter(x => x.st.done).length;
-  return `<div class="bar"><div class="brand sm"><span class="logo">$_</span> Linux Lab</div><div class="barr"><span class="muted small">${answered}/12 terminés</span><button class="btn ghost sm" id="quit">${quitArm ? 'Confirmer : quitter' : 'Quitter'}</button></div></div>
+  return `<div class="bar"><div class="brand sm"><span class="logo">$_</span> Linux Lab</div><div class="barr">${timerHTML()}<span class="muted small">${answered}/12 terminés</span><button class="btn ghost sm" id="quit">${quitArm ? 'Confirmer : quitter' : 'Quitter'}</button></div></div>
   <div class="pills">${pills()}</div>
   <main class="wrap"><div class="meta"><span class="tag ${it.type}">${TYPES[it.type].label} ${k}/${TYPES[it.type].n}</span><span class="tag th">${THEMES[it.th]}</span></div>
   ${it.type === 'qcm' ? qcmHTML(it) : it.type === 'task' ? (isCodeTheme(it.th) ? codeTaskHTML(it) : taskHTML(it)) : (isCodeTheme(it.th) ? codeCmdHTML(it) : cmdHTML(it))}
@@ -183,6 +203,24 @@ function sessionHTML() {
    ${S.idx < 11 ? `<button class="btn ${it.st.done ? 'primary' : ''}" id="next">Suivant →</button>` : `<button class="btn primary" id="finish">Terminer la session</button>`}</div>
   ${S.idx < 11 ? `<div class="center"><button class="btn ghost sm" id="finish2">Terminer maintenant et voir la note</button></div>` : ''}
   </main>${it.type === 'task' && it.editing ? editorHTML(it) : ''}`;
+}
+function stopTimer() {
+  if (timerInterval !== null) { clearInterval(timerInterval); timerInterval = null; }
+}
+function startTimer() {
+  stopTimer();
+  if (!S || S.finished || !S.timer || !S.timer.enabled) return;
+  const tick = () => {
+    if (!S || S.finished || !S.timer || !S.timer.enabled) { stopTimer(); return; }
+    const remaining = timerRemaining(S.timer);
+    const value = $('#timer-value');
+    if (value) value.textContent = formatTimer(remaining);
+    const timer = $('#timer');
+    if (timer) timer.classList.toggle('urgent', remaining <= 60);
+    if (remaining <= 0) finish();
+  };
+  tick();
+  if (S && !S.finished && S.timer && S.timer.enabled) timerInterval = setInterval(tick, 1000);
 }
 function bindSession() {
   const it = cur();
@@ -197,7 +235,8 @@ function bindSession() {
   else { if (isCodeTheme(it.th)) bindCodeCmd(it); else bindCmd(it); }
 }
 function finish() {
-  S.finished = true; const s = S.items.filter(x => x.st.ok).length; store.hist = [...(store.hist || []), { t: Date.now(), s }].slice(-30); save(); render();
+  if (!S || S.finished) return;
+  S.finished = true; stopTimer(); const s = scoreSession(S.items); store.hist = [...(store.hist || []), { t: Date.now(), s }].slice(-30); save(); render();
 }
 
 /* ---- QCM ---- */
@@ -408,20 +447,21 @@ function bindCodeCmd(it) {
 
 /* ---------- résultats ---------- */
 function resultHTML() {
-  const total = S.items.filter(x => x.st.ok).length;
+  const total = scoreSession(S.items);
   const grade = computeGrade(total, 12);
   const percent = grade.percent;
   const note20 = grade.note20;
-  const by = t => { const l = S.items.filter(x => x.type === t); return [l.filter(x => x.st.ok).length, l.length]; };
+  const by = t => { const l = S.items.filter(x => x.type === t); return [scoreSession(l), l.length]; };
   const msg = Number(percent) >= 83 ? 'Excellent, tu es prêt(e) !' : Number(percent) >= 58 ? 'Bien. Encore un peu de pratique sur les points ratés.' : 'Courage : refais une session, la pratique au terminal fait toute la différence.';
-  const themeRows = TKEYS.filter(k => S.items.some(x => x.th === k)).map(k => { const l = S.items.filter(x => x.th === k); const g = l.filter(x => x.st.ok).length; return `<div class="trow"><span>${THEMES[k]}</span><div class="tbar"><i style="width:${g / l.length * 100}%"></i></div><b>${g}/${l.length}</b></div>`; }).join('');
+  const themeRows = TKEYS.filter(k => S.items.some(x => x.th === k)).map(k => { const l = S.items.filter(x => x.th === k); const g = scoreSession(l); return `<div class="trow"><span>${THEMES[k]}</span><div class="tbar"><i style="width:${g / l.length * 100}%"></i></div><b>${g}/${l.length}</b></div>`; }).join('');
   return `<header class="hero small"><div class="brand"><span class="logo">$_</span> Linux Lab</div><h1>Résultat de la session</h1></header><main class="wrap">
   <section class="card center"><div class="big-score">${percent}<small> %</small></div><div class="note">${total}/12 exercices réussis</div><p class="lead2">${msg}</p>
    <div class="trio"><div class="tri qcm"><b>${by('qcm').join('/')}</b><span>QCM</span></div><div class="tri task"><b>${by('task').join('/')}</b><span>Tâches</span></div><div class="tri cmd"><b>${by('cmd').join('/')}</b><span>Commandes</span></div></div>
    <div class="actions c"><button class="btn primary big" id="again">Nouvelle session</button><button class="btn" id="home">Accueil</button></div></section>
   <section class="card"><h2 class="h">Par thème</h2>${themeRows}</section>
-  <section class="card"><h2 class="h">Revue des exercices</h2>${S.items.map((it, i) => `<div class="rev ${it.st.ok ? 'y' : 'n'}"><span class="rk">${it.st.ok ? '✓' : '✗'}</span><div><div class="rt"><span class="tag ${it.type}">${TYPES[it.type].label}</span> <span class="muted small">${THEMES[it.th]}</span></div>
+  <section class="card"><h2 class="h">Revue des exercices</h2>${S.items.map((it, i) => `<div class="rev ${it.st.done && it.st.ok ? 'y' : 'n'}"><span class="rk">${it.st.done && it.st.ok ? '✓' : '✗'}</span><div><div class="rt"><span class="tag ${it.type}">${TYPES[it.type].label}</span> <span class="muted small">${THEMES[it.th]}</span></div>
    <div class="rq">${it.type === 'qcm' ? it.q : it.type === 'task' ? it.title : it.text}</div>
+   ${!it.st.done ? '<div class="small muted">Non vérifié — 0 point.</div>' : ''}
    ${!it.st.ok ? (it.type === 'qcm' ? `<div class="small">Bonne réponse : <b>${it.choices[it.ans]}</b>. ${it.why}</div>` : it.type === 'cmd' ? `<div class="small">Réponse : <code>${esc(it.ref)}</code></div>` : `<div class="small">Solution : <code>${esc(it.sol.join(' ; '))}</code>${it.solFiles ? ' (+ le contenu du script)' : ''}</div>`) : ''}</div></div>`).join('')}</section><section class="card center"><h2 class="h">Note finale</h2><div class="big-score">${percent}<small> %</small></div><p class="note">Note sur 20 : ${note20}/20</p></section></main>`;
 }
 function bindResult() {

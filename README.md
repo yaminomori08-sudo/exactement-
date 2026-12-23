@@ -15,6 +15,8 @@ Application web d’entraînement pour un examen Linux, basée sur la version **
 - Un recueil de commandes Linux de base avec leur rôle avant la session.
 - Une note finale en pourcentage et une note sur 20 affichée en bas du résultat.
 - Une session contient 6 QCM, 3 tâches et 3 commandes.
+- Un timer facultatif au démarrage, avec choix de la durée (1 à 60 minutes), arrêt automatique à l’expiration et aucun timer si l’option est désactivée.
+- Les exercices non vérifiés comptent pour 0 dans le score final.
 - Un terminal Linux simulé avec fichiers, permissions, utilisateurs, processus, redirections, pipes et éditeur `nano`.
 - Correction automatique, indices, solutions, score sur 20 et historique local.
 - Interface responsive, sans dépendance ni appels réseau.
@@ -38,4 +40,4 @@ npm test
 npm run check
 ```
 
-Les tests vérifient la banque, les QCM, les commandes de référence et alternatives, les solutions des tâches et le fonctionnement du shell simulé.
+Les tests vérifient la banque, les QCM, les commandes de référence et alternatives, les solutions des tâches, le shell simulé, le timer et le score des exercices non vérifiés.
