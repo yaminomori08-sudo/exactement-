@@ -4,9 +4,10 @@ Application web d’entraînement pour un examen Linux, basée sur la version **
 
 ## Fonctionnalités
 
-- 300 gabarits d’exercices : 107 QCM, 97 tâches et 96 commandes, avec des données aléatoires.
+- 900 gabarits d’exercices : 307 QCM, 297 tâches et 296 commandes, avec des données aléatoires.
 - Sept thèmes : bureautique, administrateur, droits, scripts, commandes spéciales, Python et algorithmique.
-- Python et Algorithmique ont chacun 50 exercices dans leur banque.
+- 500 gabarits Linux au total, dont 300 nouvellement ajoutés.
+- Python et Algorithmique ont chacun 200 exercices dans leur banque, dont 150 nouvellement ajoutés pour chacune.
 - Des éditeurs dédiés pour Python et le pseudocode Awalgo (Algorithmique).
 - La partie Algorithmique suit la syntaxe de l’extension VS Code **Awalgo**.
 - L’éditeur Algorithmique insère automatiquement `Algorithme`, les déclarations de variables, `Debut` et `Fin`.
