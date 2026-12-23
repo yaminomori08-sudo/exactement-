@@ -46,6 +46,15 @@ function ctx(sh) {
 const norm = s => s.split('\n').map(l => l.replace(/\s+$/, '')).join('\n').replace(/\n+$/, '');
 function evalCmd(ex, line) {
   if (ex.must && !ex.must.test(line)) return { ok: false, out: '', must: true };
+  if (ex.literalFallback) {
+    const normalize = value => String(value ?? '').trim().replace(/\s+/g, ' ');
+    const candidate = normalize(line);
+    if ([ex.ref, ...(ex.alts || [])].some(rf => normalize(rf) === candidate)) {
+      const check = buildShell(ex.setup); const rr = check.run(line);
+      const out = ex.output !== undefined ? ex.output : (rr.code === 0 ? rr.out : '');
+      return { ok: true, out };
+    }
+  }
   const s = buildShell(ex.setup); const r = s.run(line); const snap = s.snapshot(); let outOk = false, stOk = false;
   for (const rf of [ex.ref, ...(ex.alts || [])]) {
     const t = buildShell(ex.setup); const rr = t.run(rf); const same = norm(rr.out) === norm(r.out), st = t.snapshot() === snap;
