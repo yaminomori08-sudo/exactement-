@@ -8,8 +8,8 @@ const SPECIAL_KEYS = ['<', '>', '|', '/', '\\', '&', '$', '#', '*', '(', ')', '[
 function specialKeysHTML() {
   return `<div class="special-keys" aria-label="Signes spéciaux">${SPECIAL_KEYS.map(key => `<button type="button" class="btn sm special-key" data-key="${esc(key)}" aria-label="Insérer ${esc(key)}">${esc(key)}</button>`).join('')}</div>`;
 }
-function bindSpecialKeys(input) {
-  document.querySelectorAll('.special-key').forEach(button => {
+function bindSpecialKeys(input, root = document) {
+  root.querySelectorAll('.special-key').forEach(button => {
     button.onclick = () => {
       const key = button.dataset.key;
       const start = input.selectionStart ?? input.value.length;
@@ -294,7 +294,7 @@ function refreshTerm(it) {
 }
 function bindTask(it) {
   const inp = $('#tin'), term = $('#term'); term.scrollTop = term.scrollHeight;
-  bindSpecialKeys(inp);
+  bindSpecialKeys(inp, document.querySelector('main'));
   term.onclick = () => { if (!getSelection().toString()) inp.focus(); };
   inp.onkeydown = e => {
     if (e.key === 'Enter') { e.preventDefault(); const line = inp.value; inp.value = ''; runLine(it, line); refreshTerm(it); if (it.editing) render(); }
@@ -312,10 +312,12 @@ function bindTask(it) {
 }
 function editorHTML(it) {
   return `<div class="modal"><div class="ed"><div class="edhead"><b>nano — ${esc(it.editing.name)}</b><span class="muted small">Enregistrez pour écrire le fichier</span></div><textarea id="edta" spellcheck="false" autocapitalize="none" autocorrect="off">${esc(it.editing.content)}</textarea>
+  ${specialKeysHTML()}
   <div class="edact"><button class="btn primary" id="edsave">Enregistrer et fermer</button><button class="btn" id="edcancel">Annuler</button></div></div></div>`;
 }
 function bindEditor(it) {
   const ta = $('#edta'); ta.focus();
+  bindSpecialKeys(ta, document.querySelector('.ed'));
   ta.onkeydown = e => { if (e.key === 'Tab') { e.preventDefault(); const s = ta.selectionStart; ta.value = ta.value.slice(0, s) + '  ' + ta.value.slice(ta.selectionEnd); ta.selectionStart = ta.selectionEnd = s + 2; } };
   $('#edsave').onclick = () => { const err = it.sh.saveEdit(it.editing.path, ta.value.endsWith('\n') || !ta.value ? ta.value : ta.value + '\n'); it.tlog.push({ k: 'out', t: err || `[fichier ${it.editing.name} enregistré]\n` }); it.editing = null; render(); };
   $('#edcancel').onclick = () => { it.tlog.push({ k: 'out', t: '[modification annulée]\n' }); it.editing = null; render(); };
